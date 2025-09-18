@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>إدارة الجلسات | مركز البيرة</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<style>
+:root { --primary-color: #4a6cf7; --light-bg: #f8f9fa; }
+body { font-family: 'Tajawal', sans-serif; background-color: var(--light-bg); }
+.page-header { background:white; padding:1rem; border-radius:8px; box-shadow:0 2px 5px rgba(0,0,0,0.1); margin-bottom:1.5rem; }
+.search-box { background:white; border-radius:8px; padding:1.5rem; box-shadow:0 2px 5px rgba(0,0,0,0.1); margin-bottom:1.5rem; }
+.child-card { background:white; border-radius:8px; padding:1rem; margin-bottom:1rem; box-shadow:0 2px 5px rgba(0,0,0,0.1); cursor:pointer; transition:all 0.3s; border-right:3px solid var(--primary-color);}
+.child-card:hover { transform:translateX(-5px); background-color:#f0f7ff; }
+.package-tab { border-bottom:3px solid transparent; padding:0.5rem 1rem; cursor:pointer; transition:all 0.3s; }
+.package-tab.active { border-bottom-color: var(--primary-color); font-weight:bold; }
+.session-card { background:white; border-radius:8px; padding:1rem; margin-bottom:1rem; box-shadow:0 2px 5px rgba(0,0,0,0.1);}
+.badge-status { font-size:0.8rem; padding:0.35rem 0.7rem; border-radius:20px;}
+.btn-main { background: var(--primary-color); color:white; border:none; }
+.btn-main:hover { background:#3a5bd9; color:white; }
+.icon-space { margin-left:8px; margin-right:8px; }
+.alert-box { margin-top:15px; }
+</style>
+</head>
+<body>
+<div class="container py-3">
+
+<!-- التنبيهات -->
+<div id="alertContainer"></div>
+
+<!-- صفحة البحث -->
+<div id="searchPage">
+    <div class="page-header d-flex justify-content-between align-items-center">
+        <div><h4 class="mb-0"><i class="fas fa-calendar-alt text-primary icon-space"></i> إدارة جلسات الأطفال</h4></div>
+        <a href="admin-dashboard.html" class="btn btn-outline-secondary"><i class="fas fa-home icon-space"></i> الرئيسية</a>
+    </div>
+    <div class="search-box">
+        <div class="input-group mb-3">
+            <span class="input-group-text"><i class="fas fa-search icon-space"></i></span>
+            <input type="text" class="form-control" id="searchInput" placeholder="ابحث باسم الطفل أو رقم الهوية">
+            <button class="btn btn-main" id="searchBtn"><i class="fas fa-filter icon-space"></i> بحث</button>
+        </div>
+        <div id="searchResults" class="mt-3">
+            <!-- نتائج البحث ديناميكية -->
+        </div>
+    </div>
+</div>
+
+<!-- صفحة الجلسات -->
+<div id="sessionsPage" class="d-none">
+    <div class="page-header d-flex justify-content-between align-items-center">
+        <div>
+            <h4 class="mb-0"><i class="fas fa-calendar-day text-primary icon-space"></i><span id="childName"></span></h4>
+            <p class="text-muted mb-0" id="childId"><i class="fas fa-id-card icon-space"></i></p>
+        </div>
+        <button class="btn btn-outline-secondary" onclick="backToSearch()"><i class="fas fa-arrow-right icon-space"></i> رجوع</button>
+    </div>
+
+    <!-- تبويبات الباقات -->
+    <div class="d-flex mb-3 bg-white p-2 rounded" id="packageTabs">
+        <!-- تبويبات الباقات ديناميكية -->
+    </div>
+
+    <!-- معلومات الباقة -->
+    <div class="card mb-3">
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-4">
+                    <p class="mb-1"><strong><i class="fas fa-gift icon-space"></i>اسم الباقة:</strong></p>
+                    <h5 id="packageName"></h5>
+                </div>
+                <div class="col-md-4">
+                    <p class="mb-1"><strong><i class="fas fa-check-circle icon-space"></i>الجلسات المكتملة:</strong></p>
+                    <h5 id="packageCompleted"></h5>
+                </div>
+                <div class="col-md-4">
+                    <p class="mb-1"><strong><i class="fas fa-sort-numeric-up icon-space"></i>رقم الجلسة التالي:</strong></p>
+                    <h5 id="nextSessionNumber"></h5>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- قائمة الجلسات -->
+    <div class="card mb-3">
+        <div class="card-header"><h5 class="mb-0"><i class="fas fa-list icon-space"></i>سجل الجلسات</h5></div>
+        <div class="card-body" id="sessionsContainer">
+            <!-- الجلسات ستملأ ديناميكياً -->
+        </div>
+    </div>
+
+    <!-- إضافة جلسة جديدة -->
+    <div class="card">
+        <div class="card-header"><h5 class="mb-0"><i class="fas fa-plus-circle icon-space"></i>إضافة جلسة جديدة</h5></div>
+        <div class="card-body">
+            <form id="addSessionForm">
+                <div class="row g-3">
+                    <div class="col-md-3">
+                        <label class="form-label"><i class="fas fa-calendar icon-space"></i>تاريخ الجلسة</label>
+                        <input type="date" class="form-control" id="sessionDate" required>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label"><i class="fas fa-clock icon-space"></i>الوقت</label>
+                        <input type="time" class="form-control" id="sessionTime" required>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label"><i class="fas fa-user-tie icon-space"></i>المدرب</label>
+                        <select class="form-select" id="sessionTrainer" required></select>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label"><i class="fas fa-hashtag icon-space"></i>رقم الجلسة</label>
+                        <input type="text" class="form-control" id="sessionNumber" readonly>
+                    </div>
+                    <div class="col-md-2 d-flex align-items-end">
+                        <button type="submit" class="btn btn-main w-100"><i class="fas fa-save icon-space"></i> حفظ</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+</div>
+
+<script>
+    const apiBase = "http://localhost:8000/api";
+    let currentChild = null;
+    let currentPackageId = null;
+    let packagesData = [];
+
+    // دالة عرض التنبيهات
+    function showAlert(message, type = "success") {
+        const alertBox = document.createElement("div");
+        alertBox.className = `alert alert-${type} alert-dismissible fade show alert-box`;
+        alertBox.role = "alert";
+        alertBox.innerHTML = `
+            ${message}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        `;
+        document.getElementById("alertContainer").appendChild(alertBox);
+        setTimeout(() => alertBox.remove(), 4000);
+    }
+
+    // البحث عن الأطفال
+    async function searchChildren(query) {
+        try {
+            const res = await fetch(`${apiBase}/children/getAllChildrenprofile`);
+            const data = await res.json();
+            const results = data.filter(c =>
+                c.firstName.includes(query) ||
+                c.lastName.includes(query) ||
+                c.childId.includes(query)
+            );
+            displayChildren(results);
+        } catch (err) {
+            console.error(err);
+            showAlert("خطأ في جلب بيانات الأطفال", "danger");
+        }
+    }
+
+    function displayChildren(children) {
+        const container = document.getElementById("searchResults");
+        container.innerHTML = "";
+        if(children.length === 0){
+            container.innerHTML = `<div class="alert alert-warning">لا توجد نتائج مطابقة</div>`;
+            return;
+        }
+        children.forEach(c => {
+            const div = document.createElement("div");
+            div.className = "child-card";
+            div.innerHTML = `
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h5 class="mb-1"><i class="fas fa-user icon-space"></i>${c.firstName} ${c.lastName}</h5>
+                        <p class="text-muted mb-1"><i class="fas fa-id-card icon-space"></i>رقم الهوية: ${c.childId}</p>
+                    </div>
+                    <i class="fas fa-arrow-left text-primary icon-space"></i>
+                </div>
+            `;
+            div.onclick = () => selectChild(c);
+            container.appendChild(div);
+        });
+    }
+
+    async function selectChild(child) {
+        currentChild = child;
+        document.getElementById("searchPage").classList.add("d-none");
+        document.getElementById("sessionsPage").classList.remove("d-none");
+        document.getElementById("childName").textContent = `${child.firstName} ${child.lastName}`;
+        document.getElementById("childId").textContent = "رقم الهوية: " + child.childId;
+        await loadChildPackages(child.id);
+    }
+
+    function backToSearch() {
+        document.getElementById("sessionsPage").classList.add("d-none");
+        document.getElementById("searchPage").classList.remove("d-none");
+    }
+
+    async function loadChildPackages(childId) {
+        try {
+            const res = await fetch(`${apiBase}/children/Childprofile?id=${childId}`);
+            const data = await res.json();
+            packagesData = data.packages || [];
+            const tabsContainer = document.getElementById("packageTabs");
+            tabsContainer.innerHTML = "";
+            packagesData.forEach((pkg, idx) => {
+                const tab = document.createElement("div");
+                tab.className = "package-tab";
+                if(idx === 0) { tab.classList.add("active"); currentPackageId = pkg.id; }
+                tab.innerHTML = `<i class="fas fa-gift icon-space"></i> ${pkg.name} (${pkg.code})`;
+                tab.onclick = () => switchPackage(pkg.id);
+                tabsContainer.appendChild(tab);
+            });
+            if(packagesData.length > 0) switchPackage(packagesData[0].id);
+        } catch (err) {
+            console.error(err);
+            showAlert("خطأ في جلب الباقات", "danger");
+        }
+    }
+
+    async function switchPackage(pkgId) {
+        currentPackageId = pkgId;
+        document.querySelectorAll(".package-tab").forEach(t => t.classList.remove("active"));
+        const activeTab = [...document.querySelectorAll(".package-tab")].find(t => t.textContent.includes(packagesData.find(p=>p.id===pkgId).name));
+        if(activeTab) activeTab.classList.add("active");
+        const pkg = packagesData.find(p => p.id === pkgId);
+        document.getElementById("packageName").textContent = pkg.name;
+        await loadSessions(pkgId);
+    }
+
+    async function loadSessions(pkgId) {
+        try {
+            const res = await fetch(`${apiBase}/sessions/all-sessions-for-child?childId=${currentChild.id}&packageId=${pkgId}`);
+            const data = await res.json();
+            const container = document.getElementById("sessionsContainer");
+            container.innerHTML = "";
+            let completedCount = 0;
+            let absencesCount = 0;
+            data.forEach(s => {
+                if(s.status === "مكتملة") completedCount++;
+                if(s.status === "اعتذار") absencesCount++;
+            });
+            completedCount += Math.floor(absencesCount / 3);
+            data.forEach(s => {
+                const displayStatus = s.status === "اعتذار" && absencesCount >=3 ? "مكتملة" : s.status;
+                const div = document.createElement("div");
+                div.className = "session-card";
+                div.innerHTML = `
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <h6 class="mb-1">الجلسة رقم <span class="text-primary">#${s.number}</span></h6>
+                            <p class="mb-1 text-muted">${s.date} - ${s.time}</p>
+                            <p class="mb-0">المدرب: ${s.trainer}</p>
+                        </div>
+                        <span class="badge ${displayStatus==='مكتملة'?'bg-success':'bg-primary'}">${displayStatus}</span>
+                    </div>
+                `;
+                container.appendChild(div);
+            });
+            const pkg = packagesData.find(p=>p.id===pkgId);
+            const remaining = pkg.totalSessions - completedCount;
+            document.getElementById("packageCompleted").innerHTML = `${completedCount} من ${pkg.totalSessions} <small class="text-muted">(${remaining} متبقية)</small>`;
+            document.getElementById("nextSessionNumber").textContent = data.length + 1;
+            const trainerSelect = document.getElementById("sessionTrainer");
+            trainerSelect.innerHTML = `<option value="">اختر المدرب</option>`;
+            pkg.trainers.forEach(t => {
+                const opt = document.createElement("option");
+                opt.value = t; opt.textContent = t;
+                trainerSelect.appendChild(opt);
+            });
+        } catch (err) {
+            console.error(err);
+            showAlert("خطأ في جلب الجلسات", "danger");
+        }
+    }
+
+    document.getElementById("addSessionForm").addEventListener("submit", async function(e){
+        e.preventDefault();
+        const date = document.getElementById("sessionDate").value;
+        const time = document.getElementById("sessionTime").value;
+        const trainer = document.getElementById("sessionTrainer").value;
+        const sessionNumber = parseInt(document.getElementById("nextSessionNumber").textContent);
+        if(!date || !time || !trainer){
+            showAlert("الرجاء تعبئة جميع الحقول", "warning");
+            return;
+        }
+        try {
+            const res = await fetch(`${apiBase}/sessions/booksession`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    childId: currentChild.id,
+                    packageId: currentPackageId,
+                    number: sessionNumber,
+                    date: date,
+                    time: time,
+                    trainer: trainer
+                })
+            });
+            const result = await res.json();
+            if(res.ok){
+                showAlert("تم إضافة الجلسة بنجاح!");
+                document.getElementById("addSessionForm").reset();
+                await loadSessions(currentPackageId);
+            } else {
+                showAlert("حدث خطأ: " + result.message, "danger");
+            }
+        } catch (err) {
+            console.error(err);
+            showAlert("خطأ في الاتصال بالسيرفر", "danger");
+        }
+    });
+
+    document.getElementById("searchBtn").addEventListener("click", () => {
+        const query = document.getElementById("searchInput").value.trim();
+        if(query) searchChildren(query);
+    });
+</script>
+
+</body> 
+</html>

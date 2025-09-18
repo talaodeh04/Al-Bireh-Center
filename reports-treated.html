@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <title>تقرير الأطفال المعالجين</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css"/>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/pdfmake.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/vfs_fonts.js"></script>
+  <style>
+    body { font-family: 'Segoe UI', Tahoma, sans-serif; background: #f0f4f8; padding: 20px; margin: 0; color: #333; }
+    .container { max-width: 1200px; margin: 0 auto; background: white; border-radius: 10px; box-shadow: 0 5px 15px rgba(0,0,0,0.1); padding: 20px; }
+    .header-container { display: flex; justify-content: center; margin-bottom: 20px; border-bottom: 2px solid #3498db; padding-bottom: 10px; }
+    .report-title { font-size: 26px; font-weight: bold; color: #2c3e50; }
+    .search-section { background: #ecf0f1; padding: 15px; border-radius: 8px; margin-bottom: 20px; display: flex; flex-wrap: wrap; gap: 10px; }
+    .search-box { padding: 10px; border: 1px solid #bdc3c7; border-radius: 6px; flex: 1; min-width: 150px; font-size: 15px; }
+    .action-btn { padding: 10px 18px; border: none; border-radius: 6px; cursor: pointer; color: white; display: flex; align-items: center; gap: 8px; font-weight: bold; transition: 0.3s; justify-content: center; min-width: 120px; }
+    .search-btn { background: #27ae60; } .search-btn:hover { background: #219653; }
+    .reset-btn { background: #e74c3c; } .reset-btn:hover { background: #c0392b; }
+    table { width: 100%; border-collapse: collapse; margin-top: 15px; background: white; }
+    th { background: #2980b9; color: white; padding: 12px; text-align: center; }
+    td { padding: 10px; border-bottom: 1px solid #ecf0f1; text-align: center; }
+    tr:nth-child(even) { background: #f9f9f9; }
+    .no-data { text-align: center; padding: 20px; color: #7f8c8d; font-style: italic; }
+    .export-btns { margin-top: 20px; display: flex; justify-content: center; gap: 15px; flex-wrap: wrap; }
+    .export-btn { padding: 10px 20px; border: none; border-radius: 6px; cursor: pointer; color: white; font-weight: bold; display: flex; align-items: center; gap: 8px; justify-content: center; }
+    .excel { background: #27ae60; } .excel:hover { background: #219653; }
+    .pdf { background: #e74c3c; } .pdf:hover { background: #c0392b; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header-container">
+      <div class="report-title"> تقرير الأطفال المعالجين</div>
+    </div>
+
+    <div class="search-section">
+      <input type="text" class="search-box" id="firstName" placeholder="الاسم الأول" />
+      <input type="text" class="search-box" id="lastName" placeholder="الاسم الأخير" />
+      <button class="action-btn search-btn" onclick="fetchReport()"><i class="fas fa-search"></i> بحث</button>
+      <button class="action-btn reset-btn" onclick="resetFilters()"><i class="fas fa-redo"></i> إعادة ضبط</button>
+    </div>
+
+    <table id="treated-report">
+      <thead>
+        <tr>
+          <th>اسم الطفل</th>
+          <th>نوع الباقة</th>
+          <th>رقم الباقة</th>
+          <th>عدد الجلسات</th>
+          <th>الجلسات المنجزة</th>
+          <th>اسم المدرب</th>
+        </tr>
+      </thead>
+      <tbody id="report-body">
+        <tr><td colspan="6" class="no-data">لا توجد بيانات لعرضها</td></tr>
+      </tbody>
+    </table>
+
+    <div class="export-btns">
+      <button class="export-btn excel" onclick="exportExcel()"><i class="fas fa-file-excel"></i> تصدير Excel</button>
+      <button class="export-btn pdf" onclick="exportPDF()"><i class="fas fa-file-pdf"></i> تصدير PDF</button>
+    </div>
+  </div>
+
+  <script>
+    let allData = [];
+
+    async function fetchReport() {
+      const firstName = document.getElementById("firstName").value.trim();
+      const lastName = document.getElementById("lastName").value.trim();
+
+      if (!firstName && !lastName) {
+        alert("يرجى إدخال الاسم الأول أو الأخير للبحث");
+        return;
+      }
+
+      try {
+        const childRes = await fetch(`/api/children/get-child-by?firstName=${firstName}&lastName=${lastName}`);
+        const childData = await childRes.json();
+
+        if (!childData?.child) {
+          document.getElementById("report-body").innerHTML = `<tr><td colspan="6" class="no-data">لم يتم العثور على الطفل</td></tr>`;
+          return;
+        }
+
+        const child = childData.child;
+
+        const pkgRes = await fetch(`/api/packages/all-packgaes-for-child?childId=${child.id}`);
+        const pkgData = await pkgRes.json();
+
+        const sessionsRes = await fetch(`/api/sessions/all-done-sessions-for-child?childId=${child.id}`);
+        const sessionsData = await sessionsRes.json();
+
+        allData = pkgData.map((pkg, i) => {
+          const done = sessionsData.filter(s => s.packageId === pkg.id).length;
+          return {
+            childName: `${child.firstName} ${child.lastName}`,
+            type: pkg.type,
+            packageId: i + 1,
+            totalSessions: pkg.totalSessions || "—",
+            doneSessions: done,
+            trainer: pkg.trainerName || "غير محدد"
+          };
+        });
+
+        displayData();
+      } catch (err) {
+        console.error("خطأ:", err);
+        document.getElementById("report-body").innerHTML = `<tr><td colspan="6" class="no-data">حدث خطأ أثناء جلب البيانات</td></tr>`;
+      }
+    }
+
+    function displayData() {
+      const tbody = document.getElementById("report-body");
+      tbody.innerHTML = "";
+
+      if (allData.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="no-data">لا توجد بيانات</td></tr>`;
+        return;
+      }
+
+      allData.forEach(item => {
+        tbody.innerHTML += `
+          <tr>
+            <td>${item.childName}</td>
+            <td>${item.type}</td>
+            <td>${item.packageId}</td>
+            <td>${item.totalSessions}</td>
+            <td>${item.doneSessions}</td>
+            <td>${item.trainer}</td>
+          </tr>`;
+      });
+    }
+
+    function resetFilters() {
+      document.getElementById("firstName").value = "";
+      document.getElementById("lastName").value = "";
+      document.getElementById("report-body").innerHTML = `<tr><td colspan="6" class="no-data">لا توجد بيانات</td></tr>`;
+      allData = [];
+    }
+
+    function exportExcel() {
+      if (allData.length === 0) return alert("لا توجد بيانات للتصدير");
+      const ws = XLSX.utils.json_to_sheet(allData.map(item => ({
+        "اسم الطفل": item.childName,
+        "نوع الباقة": item.type,
+        "رقم الباقة": item.packageId,
+        "عدد الجلسات": item.totalSessions,
+        "الجلسات المنجزة": item.doneSessions,
+        "اسم المدرب": item.trainer
+      })));
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "تقرير الأطفال");
+      XLSX.writeFile(wb, "تقرير_الأطفال_المعالجين.xlsx");
+    }
+
+    function exportPDF() {
+      if (allData.length === 0) return alert("لا توجد بيانات للتصدير");
+      const docDefinition = {
+        content: [
+          { text: '📊 تقرير الأطفال المعالجين', style: 'header', alignment: 'center' },
+          {
+            table: {
+              headerRows: 1,
+              widths: ['*', '*', 'auto', 'auto', 'auto', '*'],
+              body: [
+                ['اسم الطفل', 'نوع الباقة', 'رقم الباقة', 'عدد الجلسات', 'الجلسات المنجزة', 'اسم المدرب'],
+                ...allData.map(item => [
+                  item.childName, item.type, item.packageId, item.totalSessions, item.doneSessions, item.trainer
+                ])
+              ]
+            }
+          }
+        ],
+        styles: { header: { fontSize: 18, bold: true } },
+        defaultStyle: { font: 'Helvetica' }
+      };
+      pdfMake.createPdf(docDefinition).download('تقرير_الأطفال_المعالجين.pdf');
+    }
+  </script>
+</body>
+</html>

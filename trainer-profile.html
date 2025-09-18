@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>بروفايل المدرب | مركز البيرة للتأهيل</title>
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+  <style>
+    body {
+      font-family: 'Tajawal', sans-serif;
+      background-color: #f5f5f5;
+      margin: 0;
+      padding: 20px;
+      direction: rtl;
+    }
+    .container {
+      max-width: 900px;
+      margin: auto;
+      background-color: #fff;
+      padding: 30px;
+      border-radius: 12px;
+      box-shadow: 0 0 12px rgba(0,0,0,0.1);
+    }
+    h1, h2 {
+      color: #007b9e;
+      text-align: center;
+    }
+    .profile-section {
+      border: 1px solid #ddd;
+      border-radius: 10px;
+      padding: 20px;
+      margin-top: 20px;
+    }
+    .profile-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 15px;
+    }
+    .field {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 5px 0;
+    }
+    .field label {
+      font-weight: bold;
+      flex: 1;
+    }
+    .field span {
+      flex: 2;
+      font-size: 16px;
+      color: #333;
+    }
+    .edit-icon {
+      color: #007b9e;
+      cursor: pointer;
+      margin-left: 10px;
+      display: none;
+    }
+    .stats {
+      display: flex;
+      justify-content: space-between;
+      margin: 30px 0;
+      flex-wrap: wrap;
+    }
+    .stat-box {
+      background-color: #b3dfcf;
+      flex: 1;
+      text-align: center;
+      margin: 10px;
+      padding: 15px;
+      border-radius: 10px;
+    }
+    .assigned-children {
+      margin-top: 30px;
+    }
+    .child-card {
+      background-color: #f9f9f9;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      padding: 15px;
+      margin-bottom: 10px;
+    }
+    .child-card a {
+      color: #007b9e;
+      text-decoration: none;
+    }
+    .btn-save {
+      background-color: #007b9e;
+      color: #fff;
+      border: none;
+      padding: 12px 20px;
+      border-radius: 8px;
+      margin: 25px auto 0;
+      display: none;
+      cursor: pointer;
+    }
+    @media (max-width: 700px) {
+      .profile-grid { grid-template-columns: 1fr; }
+      .stats { flex-direction: column; gap: 20px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>ملف المدرب</h1>
+
+    <div class="profile-section">
+      <h2>البيانات الشخصية</h2>
+      <div class="profile-grid">
+        <div class="field">
+          <label>الاسم الأول</label>
+          <span id="firstName">--</span>
+          <i class="fa fa-pen edit-icon"></i>
+        </div>
+        <div class="field">
+          <label>الاسم الثاني</label>
+          <span id="lastName">--</span>
+          <i class="fa fa-pen edit-icon"></i>
+        </div>
+        <div class="field">
+          <label>رقم الهوية</label>
+          <span id="natId">--</span>
+        </div>
+        <div class="field">
+          <label>التخصص</label>
+          <span id="specialty">--</span>
+          <i class="fa fa-pen edit-icon"></i>
+        </div>
+        <div class="field">
+          <label>الجنس</label>
+          <span id="gender">--</span>
+          <i class="fa fa-pen edit-icon"></i>
+        </div>
+        <div class="field">
+          <label>رقم الهاتف</label>
+          <span id="phone">--</span>
+          <i class="fa fa-pen edit-icon"></i>
+        </div>
+        <div class="field">
+          <label>البريد الإلكتروني</label>
+          <span id="email">--</span>
+          <i class="fa fa-pen edit-icon"></i>
+        </div>
+      </div>
+    </div>
+
+    <div class="profile-section">
+      <h2>الإحصائيات</h2>
+      <div class="stats">
+        <div class="stat-box">
+          <h3>عدد الأطفال</h3>
+          <p id="childrenCount">0</p>
+        </div>
+        <div class="stat-box">
+          <h3>عدد الجلسات</h3>
+          <p id="sessionsCount">0</p>
+        </div>
+        <div class="stat-box">
+          <h3>الجلسة القادمة</h3>
+          <p id="nextSession">-</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="assigned-children">
+      <h2>الأطفال المعينون</h2>
+      <div id="childrenList"></div>
+    </div>
+
+    <button class="btn-save" id="saveBtn">💾 حفظ التغييرات</button>
+  </div>
+
+  <script>
+    const natId = "402012345"; // من URL أو localStorage
+    const role = localStorage.getItem("role");
+    const token = localStorage.getItem("token");
+    let editableFields = {};
+
+    async function loadTrainer() {
+      const res = await fetch(`/user/getTrainer?natId=${natId}`, {
+        headers: { Authorization: "Bearer " + token }
+      });
+      const data = await res.json();
+      document.getElementById("firstName").textContent = data.firstName;
+      document.getElementById("lastName").textContent = data.lastName;
+      document.getElementById("natId").textContent = data.natId;
+      document.getElementById("specialty").textContent = data.specialty;
+      document.getElementById("gender").textContent = data.gender;
+      document.getElementById("phone").textContent = data.phone;
+      document.getElementById("email").textContent = data.email;
+    }
+
+    async function loadStats() {
+      const childrenRes = await fetch(`/children/countAllChildren`, {
+        headers: { Authorization: "Bearer " + token }
+      });
+      const childData = await childrenRes.json();
+      document.getElementById("childrenCount").textContent = childData.count || 0;
+
+      const sessionsRes = await fetch(`/session/allSessionsCount`, {
+        headers: { Authorization: "Bearer " + token }
+      });
+      const sessionsData = await sessionsRes.json();
+      document.getElementById("sessionsCount").textContent = sessionsData.count || 0;
+
+      document.getElementById("nextSession").textContent = "15/06/2025 - 10:00 ص";
+    }
+
+    async function loadChildren() {
+      const res = await fetch(`/children/getAllChildrenprofile`, {
+        headers: { Authorization: "Bearer " + token }
+      });
+      const data = await res.json();
+      const list = document.getElementById("childrenList");
+      list.innerHTML = "";
+      data.forEach(ch => {
+        const card = document.createElement("div");
+        card.className = "child-card";
+        card.innerHTML = `<strong>${ch.firstName} ${ch.lastName}</strong><br> <a href="child-profile.html?id=${ch.id}">عرض الملف</a>`;
+        list.appendChild(card);
+      });
+    }
+
+    if (role === "admin") {
+      document.querySelectorAll(".edit-icon").forEach(icon => {
+        icon.style.display = "inline";
+        icon.addEventListener("click", e => {
+          const span = e.target.previousElementSibling;
+          const fieldId = span.id;
+          const oldValue = span.textContent;
+          const input = document.createElement("input");
+          input.value = oldValue;
+          span.replaceWith(input);
+          e.target.previousElementSibling = input;
+          editableFields[fieldId] = input;
+          document.getElementById("saveBtn").style.display = "block";
+        });
+      });
+    }
+
+    document.getElementById("saveBtn").addEventListener("click", async () => {
+      const body = {};
+      for (const key in editableFields) {
+        body[key] = editableFields[key].value;
+      }
+      body.natId = natId;
+
+      await fetch("/user/update", {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: "Bearer " + token
+        },
+        body: JSON.stringify(body)
+      });
+      alert("تم تحديث البيانات بنجاح ✅");
+      location.reload();
+    });
+
+    loadTrainer();
+    loadStats();
+    loadChildren();
+  </script>
+</body>
+</html>

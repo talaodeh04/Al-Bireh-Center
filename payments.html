@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <title>الدفعات المالية</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <style>
+    body { font-family: "Segoe UI", Tahoma, Verdana, sans-serif; background: #f1f1f1; margin: 0; padding: 20px; }
+    .container { max-width: 1100px; margin: auto; background: #fff; padding: 20px; border-radius: 12px; box-shadow: 0 0 15px rgba(0,0,0,0.1); }
+    h2 { margin-bottom: 10px; color: #2c3e50; }
+    #child-name { margin-bottom: 20px; color: #555; font-weight: normal; }
+    .btn-add { background: #3498db; color: #fff; border: none; padding: 10px 18px; border-radius: 6px; cursor: pointer; font-size: 15px; display: flex; align-items: center; gap: 8px; }
+    .btn-add:hover { background: #2980b9; }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+    th, td { border: 1px solid #ccc; padding: 10px; text-align: center; }
+    th { background: #ecf0f1; }
+    .actions i { cursor: pointer; margin: 0 6px; font-size: 18px; color: #2c3e50; }
+    .actions i:hover { color: #3498db; }
+    .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 1000; }
+    .modal-content { background: #fff; margin: 5% auto; padding: 20px; border-radius: 10px; width: 90%; max-width: 500px; position: relative; }
+    .modal-content h3 { margin: 0 0 15px; text-align: center; }
+    .close { position: absolute; left: 20px; top: 10px; font-size: 26px; cursor: pointer; color: #888; }
+    .close:hover { color: #555; }
+    .modal-content form { display: flex; flex-direction: column; gap: 12px; }
+    label { font-weight: bold; }
+    input, select { padding: 8px; border: 1px solid #ccc; border-radius: 6px; font-size: 15px; }
+    .submit-btn { background: #27ae60; color: white; border: none; padding: 12px; border-radius: 6px; cursor: pointer; font-size: 16px; font-weight: bold; }
+    .submit-btn:hover { background: #219653; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2><i class="fas fa-shekel-sign"></i> إدارة الدفعات المالية</h2>
+    <h3 id="child-name">جاري تحميل بيانات الطفل...</h3>
+
+    <button id="addPaymentBtn" class="btn-add"><i class="fas fa-plus"></i> إضافة دفعة</button>
+
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>نوع الدفعة</th>
+          <th>اسم الباقة</th>
+          <th>رقم الباقة</th>
+          <th>المبلغ</th>
+          <th>تاريخ الدفعة</th>
+          <th>تاريخ الإنشاء</th>
+          <th>إجراءات</th>
+        </tr>
+      </thead>
+      <tbody id="payments-table">
+        <tr><td colspan="8">جاري تحميل البيانات...</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div id="paymentModal" class="modal">
+    <div class="modal-content">
+      <span class="close">&times;</span>
+      <h3 id="modalTitle">إضافة دفعة</h3>
+      <form id="paymentForm">
+        <input type="hidden" id="paymentId">
+        
+        <label for="paymentType">نوع الدفعة:</label>
+        <select id="paymentType" required>
+          <option value="">اختر</option>
+          <option value="evaluation">تقييم</option>
+          <option value="package">باقة</option>
+          <option value="individual">اشتراك فردي</option>
+        </select>
+
+        <div id="packageFields" style="display:none;">
+          <label for="packageName">اسم الباقة:</label>
+          <input type="text" id="packageName" placeholder="مثال: نطق / علاج وظيفي">
+          
+          <label for="packageNumber">رقم الباقة:</label>
+          <input type="number" id="packageNumber" min="1" placeholder="أدخل رقم الباقة">
+        </div>
+
+        <label for="amount">المبلغ:</label>
+        <input type="number" id="amount" required min="0">
+
+        <label for="paymentDate">تاريخ الدفعة:</label>
+        <input type="date" id="paymentDate" required>
+
+        <button type="submit" class="submit-btn">حفظ</button>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    let paymentsData = [];
+    let editingId = null;
+
+    const urlParams = new URLSearchParams(window.location.search);
+    const childId = urlParams.get("child_id");
+
+    const paymentsTable = document.getElementById("payments-table");
+    const modal = document.getElementById("paymentModal");
+    const modalTitle = document.getElementById("modalTitle");
+    const paymentForm = document.getElementById("paymentForm");
+    const closeBtn = document.querySelector(".close");
+    const addPaymentBtn = document.getElementById("addPaymentBtn");
+
+    const paymentType = document.getElementById("paymentType");
+    const packageFields = document.getElementById("packageFields");
+    const packageName = document.getElementById("packageName");
+    const packageNumber = document.getElementById("packageNumber");
+    const amountInput = document.getElementById("amount");
+    const paymentDate = document.getElementById("paymentDate");
+    const paymentId = document.getElementById("paymentId");
+
+    paymentType.addEventListener("change", () => {
+      packageFields.style.display = (paymentType.value === "package") ? "block" : "none";
+    });
+
+    async function fetchChild() {
+      const res = await fetch(`/api/children/Childprofile?child_id=${childId}`, {
+        headers: { "Authorization": `Bearer ${localStorage.getItem("token")}` }
+      });
+      if (res.ok) {
+        const child = await res.json();
+        document.getElementById("child-name").textContent = `اسم الطفل: ${child.name}`;
+      }
+    }
+
+    async function fetchPayments() {
+      const res = await fetch(`/api/payments/getPaymentsForChild?child_id=${childId}`, {
+        headers: { "Authorization": `Bearer ${localStorage.getItem("token")}` }
+      });
+      if (res.ok) {
+        paymentsData = await res.json();
+        renderPayments();
+      }
+    }
+
+    function renderPayments() {
+      paymentsTable.innerHTML = "";
+      if (!paymentsData.length) {
+        paymentsTable.innerHTML = `<tr><td colspan="8">لا توجد دفعات</td></tr>`;
+        return;
+      }
+      paymentsData.forEach((p, i) => {
+        paymentsTable.innerHTML += `
+          <tr>
+            <td>${i + 1}</td>
+            <td>${getType(p.type)}</td>
+            <td>${p.packageName || "—"}</td>
+            <td>${p.packageNumber || "—"}</td>
+            <td>${p.amount} ₪</td>
+            <td>${formatDate(p.paymentDate)}</td>
+            <td>${formatDate(p.createdAt)}</td>
+            <td class="actions">
+              <i class="fas fa-edit" onclick="editPayment('${p._id}')"></i>
+              <i class="fas fa-trash" onclick="deletePayment('${p._id}')"></i>
+            </td>
+          </tr>
+        `;
+      });
+    }
+
+    function getType(t) {
+      return { evaluation: "تقييم", package: "باقة", individual: "اشتراك فردي" }[t] || t;
+    }
+
+    function formatDate(d) {
+      return d ? new Date(d).toLocaleDateString("ar-EG") : "—";
+    }
+
+    function openModal(edit = false, data = null) {
+      modal.style.display = "block";
+      if (edit && data) {
+        modalTitle.textContent = "تعديل دفعة";
+        paymentType.value = data.type;
+        amountInput.value = data.amount;
+        paymentDate.value = data.paymentDate.split("T")[0];
+        paymentId.value = data._id;
+        if (data.type === "package") {
+          packageFields.style.display = "block";
+          packageName.value = data.packageName;
+          packageNumber.value = data.packageNumber;
+        }
+        editingId = data._id;
+      } else {
+        modalTitle.textContent = "إضافة دفعة";
+        paymentForm.reset();
+        packageFields.style.display = "none";
+        editingId = null;
+      }
+    }
+
+    function closeModal() { modal.style.display = "none"; }
+
+    // إضافة/ تعديل دفعة
+    paymentForm.onsubmit = async (e) => {
+      e.preventDefault();
+      const data = {
+        childId,
+        type: paymentType.value,
+        packageName: packageName.value,
+        packageNumber: packageNumber.value,
+        amount: Number(amountInput.value),
+        paymentDate: paymentDate.value,
+      };
+      let url, method;
+      if (editingId) {
+        url = "/api/payments/updatePayment";
+        method = "PUT";
+        data.paymentId = editingId;
+      } else {
+        url = "/api/payments/recievePayment";
+        method = "POST";
+      }
+      const res = await fetch(url, {
+        method,
+        headers: { "Content-Type": "application/json", "Authorization": `Bearer ${localStorage.getItem("token")}` },
+        body: JSON.stringify(data),
+      });
+      if (res.ok) {
+        fetchPayments();
+        closeModal();
+      } else {
+        alert("فشل في الحفظ");
+      }
+    };
+
+    // تعديل
+    async function editPayment(id) {
+      const res = await fetch(`/api/payments/getPaymentDetails?payment_id=${id}`, {
+        headers: { "Authorization": `Bearer ${localStorage.getItem("token")}` }
+      });
+      if (res.ok) {
+        const data = await res.json();
+        openModal(true, data);
+      }
+    }
+
+    // حذف
+    async function deletePayment(id) {
+      if (!confirm("هل أنت متأكد من الحذف؟")) return;
+      const res = await fetch(`/api/payments/deletePayment?payment_id=${id}`, {
+        method: "DELETE",
+        headers: { "Authorization": `Bearer ${localStorage.getItem("token")}` }
+      });
+      if (res.ok) fetchPayments();
+    }
+
+    // أحداث
+    addPaymentBtn.onclick = () => openModal();
+    closeBtn.onclick = closeModal;
+    window.onclick = (e) => { if (e.target === modal) closeModal(); };
+
+    document.addEventListener("DOMContentLoaded", () => {
+      fetchChild();
+      fetchPayments();
+    });
+  </script>
+</body>
+</html>

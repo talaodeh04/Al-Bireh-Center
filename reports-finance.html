@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <title>التقرير المالي - مركز التأهيل</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css"/>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/pdfmake.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/vfs_fonts.js"></script>
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      margin: 0;
+      padding: 20px;
+      background-color: #f0f4f8;
+      color: #333;
+    }
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      background: white;
+      border-radius: 10px;
+      box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+      padding: 20px;
+    }
+    .header-container {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+      padding-bottom: 15px;
+      border-bottom: 2px solid #3498db;
+    }
+    .report-title {
+      text-align: center;
+      flex-grow: 1;
+      font-size: 28px;
+      font-weight: bold;
+      color: #2c3e50;
+      margin: 0;
+    }
+    .back-btn {
+      background-color: #3498db;
+      color: white;
+      border: none;
+      padding: 8px 15px;
+      border-radius: 6px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+    .back-btn:hover {
+      background-color: #2980b9;
+    }
+    .search-section {
+      background: #ecf0f1;
+      padding: 20px;
+      border-radius: 8px;
+      margin-bottom: 25px;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+      display: flex;
+      gap: 15px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .search-box {
+      padding: 12px;
+      border: 1px solid #bdc3c7;
+      border-radius: 6px;
+      flex: 1;
+      min-width: 150px;
+      font-size: 16px;
+    }
+    .action-btn {
+      padding: 12px 20px;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      color: white;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: bold;
+      transition: all 0.3s ease;
+    }
+    .search-btn {
+      background: #27ae60;
+    }
+    .search-btn:hover {
+      background: #219653;
+      transform: translateY(-2px);
+    }
+    .reset-btn {
+      background: #e74c3c;
+    }
+    .reset-btn:hover {
+      background: #c0392b;
+      transform: translateY(-2px);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: white;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+      border-radius: 8px;
+      overflow: hidden;
+      margin-bottom: 20px;
+    }
+    th {
+      background: #2980b9;
+      color: white;
+      padding: 15px;
+      text-align: center;
+      font-weight: bold;
+    }
+    td {
+      padding: 12px 15px;
+      border-bottom: 1px solid #ecf0f1;
+      text-align: center;
+    }
+    tr:hover {
+      background: #f8f9fa;
+    }
+    .summary-row {
+      font-weight: bold;
+      background-color: #eaf7fd;
+    }
+    .export-btns {
+      margin-top: 25px;
+      display: flex;
+      justify-content: center;
+      gap: 15px;
+    }
+    .export-btn {
+      padding: 12px 25px;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      color: white;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: bold;
+      transition: all 0.3s ease;
+    }
+    .excel {
+      background: #27ae60;
+    }
+    .excel:hover {
+      background: #219653;
+      transform: translateY(-2px);
+    }
+    .pdf {
+      background: #e74c3c;
+    }
+    .pdf:hover {
+      background: #c0392b;
+      transform: translateY(-2px);
+    }
+    .loading {
+      display: none;
+      text-align: center;
+      padding: 20px;
+      color: #7f8c8d;
+    }
+    .loading i {
+      margin-right: 10px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header-container">
+      <button class="back-btn" onclick="window.history.back()">
+        <i class="fas fa-arrow-right"></i> رجوع
+      </button>
+      <div class="report-title">التقرير المالي</div>
+    </div>
+
+    <div class="search-section">
+      <input type="text" class="search-box" id="first-name" placeholder="الاسم الأول للطفل" />
+      <input type="text" class="search-box" id="last-name" placeholder="الاسم الأخير للطفل" />
+      <button class="action-btn search-btn" onclick="searchTable()"><i class="fas fa-search"></i> بحث</button>
+      <button class="action-btn reset-btn" onclick="resetFilters()"><i class="fas fa-redo"></i> إعادة ضبط</button>
+    </div>
+
+    <div class="loading" id="loading">
+      <i class="fas fa-spinner fa-spin"></i> جاري تحميل البيانات...
+    </div>
+
+    <table id="financial-report">
+      <thead>
+        <tr>
+          <th>اسم الطفل</th>
+          <th>الخدمة</th>
+          <th>المبلغ الكلي</th>
+          <th>المدفوع</th>
+          <th>المتبقي</th>
+        </tr>
+      </thead>
+      <tbody id="report-body">
+        <!-- البيانات -->
+      </tbody>
+    </table>
+
+    <div class="export-btns">
+      <button class="export-btn excel" onclick="exportExcel()"><i class="fas fa-file-excel"></i> تصدير Excel</button>
+      <button class="export-btn pdf" onclick="exportPDF()"><i class="fas fa-file-pdf"></i> تصدير PDF</button>
+    </div>
+  </div>
+
+  <script>
+    let allData = [];
+
+    async function loadData() {
+      document.getElementById('loading').style.display = 'block';
+      try {
+        const res = await fetch('/api/payments/allPayments'); // استدعاء API
+        if (!res.ok) throw new Error('فشل في جلب البيانات');
+        const data = await res.json();
+
+        allData = data.map(item => ({
+          firstName: item.childFirstName || '',
+          lastName: item.childLastName || '',
+          service: item.packageName || '',
+          totalAmount: item.totalAmount || 0,
+          paidAmount: item.paidAmount || 0,
+          remainingAmount: (item.totalAmount || 0) - (item.paidAmount || 0)
+        }));
+
+        renderTable();
+      } catch (error) {
+        document.getElementById('report-body').innerHTML = `<tr><td colspan="5">${error.message}</td></tr>`;
+      } finally {
+        document.getElementById('loading').style.display = 'none';
+      }
+    }
+
+    function renderTable() {
+      const tbody = document.getElementById('report-body');
+      tbody.innerHTML = '';
+      const filtered = filterData(allData);
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5">لا توجد بيانات</td></tr>`;
+        return;
+      }
+      filtered.forEach(row => {
+        tbody.innerHTML += `
+          <tr>
+            <td>${row.firstName} ${row.lastName}</td>
+            <td>${row.service}</td>
+            <td>${row.totalAmount} ₪</td>
+            <td>${row.paidAmount} ₪</td>
+            <td>${row.remainingAmount} ₪</td>
+          </tr>`;
+      });
+    }
+
+    function filterData(data) {
+      const firstName = document.getElementById('first-name').value.trim().toLowerCase();
+      const lastName = document.getElementById('last-name').value.trim().toLowerCase();
+      return data.filter(item => {
+        return (!firstName || item.firstName.toLowerCase().includes(firstName)) &&
+               (!lastName || item.lastName.toLowerCase().includes(lastName));
+      });
+    }
+
+    function searchTable() { renderTable(); }
+    function resetFilters() {
+      document.getElementById('first-name').value = '';
+      document.getElementById('last-name').value = '';
+      renderTable();
+    }
+
+    function exportExcel() {
+      const filtered = filterData(allData);
+      if (filtered.length === 0) return alert('لا توجد بيانات');
+      const ws = XLSX.utils.json_to_sheet(filtered.map(item => ({
+        "اسم الطفل": `${item.firstName} ${item.lastName}`,
+        "الخدمة": item.service,
+        "المبلغ الكلي": item.totalAmount,
+        "المدفوع": item.paidAmount,
+        "المتبقي": item.remainingAmount
+      })));
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "التقرير المالي");
+      XLSX.writeFile(wb, "التقرير_المالي.xlsx");
+    }
+
+    function exportPDF() {
+      const filtered = filterData(allData);
+      if (filtered.length === 0) return alert('لا توجد بيانات');
+
+      const body = [
+        ["اسم الطفل", "الخدمة", "المبلغ الكلي", "المدفوع", "المتبقي"],
+        ...filtered.map(item => [
+          `${item.firstName} ${item.lastName}`,
+          item.service,
+          `${item.totalAmount} ₪`,
+          `${item.paidAmount} ₪`,
+          `${item.remainingAmount} ₪`
+        ])
+      ];
+
+      pdfMake.createPdf({
+        content: [
+          { text: 'التقرير المالي', style: 'header', alignment: 'center' },
+          { text: `تاريخ: ${new Date().toLocaleDateString('ar-EG')}`, alignment: 'right', margin: [0, 10, 0, 10] },
+          { table: { headerRows: 1, widths: ['*', '*', '*', '*', '*'], body: body }, alignment: 'right' }
+        ],
+        defaultStyle: { font: 'Helvetica', alignment: 'right' }
+      }).download("التقرير_المالي.pdf");
+    }
+
+    document.addEventListener('DOMContentLoaded', loadData);
+  </script>
+</body>
+</html>

@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>إدارة الحسابات | مركز البيرة</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary-color: #4a6cf7;
+            --light-bg: #f8f9fa;
+        }
+        body {
+            font-family: 'Tajawal', sans-serif;
+            background-color: var(--light-bg);
+        }
+        .page-header {
+            background-color: white;
+            padding: 1rem;
+            border-radius: 8px;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        .account-section {
+            background: white;
+            border-radius: 8px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        .table th {
+            background-color: var(--primary-color);
+            color: white;
+            text-align: center;
+        }
+        .action-icon {
+            cursor: pointer;
+            margin: 0 5px;
+            font-size: 18px;
+        }
+        .fa-eye { color: var(--primary-color); }
+        .fa-toggle-on { color: #28a745; }
+        .fa-toggle-off { color: #dc3545; }
+    </style>
+</head>
+<body>
+<div class="container py-3">
+
+    <!-- عنوان الصفحة -->
+    <div class="page-header d-flex justify-content-between align-items-center">
+        <h4 class="mb-0"><i class="fas fa-users-cog"></i> إدارة الحسابات</h4>
+        <a href="admin-dashboard.html" class="btn btn-outline-secondary">
+            <i class="fas fa-home"></i> الرئيسية
+        </a>
+    </div>
+
+    <!-- حسابات الأطفال -->
+    <div class="account-section">
+        <div class="d-flex justify-content-between mb-3">
+            <h5><i class="fas fa-child"></i> حسابات الأطفال</h5>
+            <div>
+                <button class="btn btn-primary" onclick="location.href='create-child.html'">
+                    <i class="fas fa-user-plus"></i> إضافة طفل
+                </button>
+                <select class="form-select d-inline-block w-auto" id="childRows" onchange="renderChildTable()">
+                    <option value="10">10</option>
+                    <option value="25">25</option>
+                    <option value="50">50</option>
+                </select>
+            </div>
+        </div>
+        <input type="text" id="childSearch" class="form-control mb-3" placeholder="ابحث باسم الطفل أو رقم الهاتف">
+        <div class="table-responsive">
+            <table class="table table-striped text-center" id="childTable">
+                <thead>
+                    <tr>
+                        <th>#</th><th>الاسم الأول</th><th>الاسم الثاني</th><th>رقم الهوية</th>
+                        <th>ولي الأمر</th><th>الهاتف</th><th>الحالة</th><th>إجراءات</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- حسابات المدربين -->
+    <div class="account-section">
+        <div class="d-flex justify-content-between mb-3">
+            <h5><i class="fas fa-user-tie"></i> حسابات المدربين</h5>
+            <div>
+                <button class="btn btn-primary" onclick="location.href='create-trainer.html'">
+                    <i class="fas fa-user-plus"></i> إضافة مدرب
+                </button>
+                <select class="form-select d-inline-block w-auto" id="trainerRows" onchange="renderTrainerTable()">
+                    <option value="10">10</option>
+                    <option value="25">25</option>
+                    <option value="50">50</option>
+                </select>
+            </div>
+        </div>
+        <input type="text" id="trainerSearch" class="form-control mb-3" placeholder="ابحث باسم المدرب أو رقم الهاتف">
+        <div class="table-responsive">
+            <table class="table table-striped text-center" id="trainerTable">
+                <thead>
+                    <tr>
+                        <th>#</th><th>الاسم الأول</th><th>الاسم الثاني</th><th>رقم الهوية</th>
+                        <th>التخصص</th><th>الهاتف</th><th>الحالة</th><th>إجراءات</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+    const childApi = "/children/getAllChildrenprofile";
+    const trainerApi = "/user/getAllTrainers";
+    const childUpdateApi = "/children/updateChildprofile";
+    const trainerUpdateApi = "/user/update";
+
+    let children = [], trainers = [];
+
+    // جلب البيانات
+    async function fetchData() {
+        try {
+            const [childRes, trainerRes] = await Promise.all([
+                fetch(childApi).then(r=>r.json()),
+                fetch(trainerApi).then(r=>r.json())
+            ]);
+            children = childRes || [];
+            trainers = trainerRes || [];
+            renderChildTable();
+            renderTrainerTable();
+        } catch (e) {
+            console.error("خطأ في جلب البيانات", e);
+        }
+    }
+
+   // عرض جدول الأطفال
+function renderChildTable() {
+    const limit = parseInt(document.getElementById('childRows').value);
+    const search = document.getElementById('childSearch').value.toLowerCase();
+    const tbody = document.querySelector("#childTable tbody");
+    tbody.innerHTML = "";
+
+    let filtered = children.filter(c =>
+        c.firstName.toLowerCase().includes(search) ||
+        c.lastName.toLowerCase().includes(search) ||
+        (c.phone && c.phone.toLowerCase().includes(search))
+    );
+
+    if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="8">لا توجد بيانات مطابقة</td></tr>`;
+        return;
+    }
+
+    filtered.slice(0, limit).forEach((c, i) => {
+        tbody.innerHTML += `
+            <tr>
+                <td>${i+1}</td>
+                <td>${c.firstName}</td>
+                <td>${c.lastName}</td>
+                <td>${c.natId}</td>
+                <td>${c.parentName}</td>
+                <td>${c.phone}</td>
+                <td><span class="badge ${c.isActive?'bg-success':'bg-danger'}">${c.isActive?'نشط':'غير نشط'}</span></td>
+                <td>
+                    <i class="fas fa-eye action-icon" onclick="viewProfile(${c.natId},'child')"></i>
+                    <i class="fas ${c.isActive?'fa-toggle-on':'fa-toggle-off'} action-icon" onclick="toggleStatus(${c.natId},'child',${c.isActive})"></i>
+                </td>
+            </tr>`;
+    });
+}
+
+// عرض جدول المدربين
+function renderTrainerTable() {
+    const limit = parseInt(document.getElementById('trainerRows').value);
+    const search = document.getElementById('trainerSearch').value.toLowerCase();
+    const tbody = document.querySelector("#trainerTable tbody");
+    tbody.innerHTML = "";
+
+    let filtered = trainers.filter(t =>
+        t.firstName.toLowerCase().includes(search) ||
+        t.lastName.toLowerCase().includes(search) ||
+        (t.phone && t.phone.toLowerCase().includes(search))
+    );
+
+    if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="8">لا توجد بيانات مطابقة</td></tr>`;
+        return;
+    }
+
+    filtered.slice(0, limit).forEach((t, i) => {
+        tbody.innerHTML += `
+            <tr>
+                <td>${i+1}</td>
+                <td>${t.firstName}</td>
+                <td>${t.lastName}</td>
+                <td>${t.natId}</td>
+                <td>${t.specialty}</td>
+                <td>${t.phone}</td>
+                <td><span class="badge ${t.isActive?'bg-success':'bg-danger'}">${t.isActive?'نشط':'غير نشط'}</span></td>
+                <td>
+                    <i class="fas fa-eye action-icon" onclick="viewProfile(${t.natId},'trainer')"></i>
+                    <i class="fas ${t.isActive?'fa-toggle-on':'fa-toggle-off'} action-icon" onclick="toggleStatus(${t.natId},'trainer',${t.isActive})"></i>
+                </td>
+            </tr>`;
+    });
+}
+
+    // تفعيل/تعطيل الحساب
+    async function toggleStatus(id, type, currentStatus) {
+        const newStatus = !currentStatus;
+        const url = type==='child'? childUpdateApi : trainerUpdateApi;
+        const payload = type==='child'? {natId:id, isActive:newStatus} : {natId:id, isActive:newStatus};
+
+        await fetch(url,{
+            method:"PUT",
+            headers:{"Content-Type":"application/json"},
+            body:JSON.stringify(payload)
+        });
+        fetchData(); // تحديث الجدول بعد التعديل
+    }
+
+    // فتح صفحة البروفايل
+    function viewProfile(id, type) {
+        window.location.href = `${type}-profile.html?natId=${id}`;
+    }
+
+    // البحث
+    document.getElementById("childSearch").addEventListener("input", renderChildTable);
+    document.getElementById("trainerSearch").addEventListener("input", renderTrainerTable);
+
+    fetchData();
+</script>
+</body>
+</html>

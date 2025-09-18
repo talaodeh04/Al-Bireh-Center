@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>إدارة التخصصات | مركز البيرة</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body { 
+            font-family: 'Tajawal', sans-serif; 
+            background: #f8f9fa; 
+            padding: 20px; 
+            color: #333; 
+        }
+        .page-header, .account-section { 
+            background: #fff; 
+            border-radius: 12px; 
+            padding: 1.5rem; 
+            margin-bottom: 1.5rem; 
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05); 
+        }
+        .btn-main { 
+            background: #4a6cf7; 
+            color: #fff; 
+            border: none; 
+            border-radius: 8px; 
+            padding: 0.6rem 1.2rem; 
+            transition: all 0.3s ease;
+        }
+        .btn-main:hover { 
+            background: #3a5bd9; 
+            color: #fff; 
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(74, 108, 247, 0.3);
+        }
+        .btn-main:disabled {
+            background: #6c757d;
+            cursor: not-allowed;
+        }
+        .btn-outline-main { 
+            color: #4a6cf7; 
+            border: 1px solid #4a6cf7; 
+            border-radius: 8px; 
+            padding: 0.6rem 1.2rem; 
+            transition: all 0.3s ease;
+        }
+        .btn-outline-main:hover { 
+            background: #4a6cf7; 
+            color: #fff; 
+        }
+        .badge-status { 
+            padding: 0.4rem 0.8rem; 
+            border-radius: 20px; 
+            cursor: pointer; 
+            transition: all 0.2s ease;
+        }
+        .badge-status:hover {
+            opacity: 0.9;
+            transform: scale(1.05);
+        }
+        .stat-badge { 
+            background: #e8efff; 
+            color: #4a6cf7; 
+            padding: 0.35rem 0.7rem; 
+            border-radius: 20px; 
+            font-weight: 600; 
+            font-size: 0.85rem; 
+        }
+        .action-btn {
+            transition: all 0.2s ease;
+        }
+        .action-btn:hover {
+            transform: scale(1.1);
+        }
+        .alert-toast {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 9999;
+            min-width: 300px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container py-3">
+    <!-- عنوان الصفحة -->
+    <div class="page-header d-flex justify-content-between align-items-center">
+        <div>
+            <h4><i class="fas fa-graduation-cap text-primary me-2"></i> إدارة التخصصات</h4>
+            <p class="text-muted mb-0">إدارة وتفعيل وتعطيل التخصصات</p>
+        </div>
+        <a href="admin-dashboard.html" class="btn btn-outline-main"><i class="fas fa-home me-2"></i> الرئيسية</a>
+    </div>
+
+    <!-- إضافة تخصص -->
+    <div class="account-section mb-4">
+        <div class="d-flex mb-3">
+            <h5><i class="fas fa-plus-circle me-2"></i> إضافة تخصص جديد</h5>
+        </div>
+        <div class="row g-3">
+            <div class="col-md-8">
+                <input type="text" class="form-control" id="specialtyName" placeholder="أدخل اسم التخصص الجديد">
+            </div>
+            <div class="col-md-4">
+                <button class="btn btn-main w-100" id="addSpecialtyBtn" onclick="addSpecialty()">
+                    <i class="fas fa-plus me-2"></i> إضافة التخصص
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- جدول التخصصات -->
+    <div class="account-section">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5><i class="fas fa-list me-2"></i> قائمة التخصصات</h5>
+            <div class="d-flex align-items-center gap-2">
+                <span class="text-muted d-none d-md-block">عدد الصفوف:</span>
+                <select class="form-select" id="rowsPerPage" style="width:auto;" onchange="updateRows()">
+                    <option value="10">10</option>
+                    <option value="25">25</option>
+                    <option value="50">50</option>
+                    <option value="100">100</option>
+                </select>
+            </div>
+        </div>
+
+        <div id="loadingIndicator" class="text-center py-4">
+            <div class="spinner-border text-primary" role="status">
+                <span class="visually-hidden">جاري التحميل...</span>
+            </div>
+            <p class="mt-2 text-muted">جاري تحميل البيانات...</p>
+        </div>
+
+        <div class="table-responsive d-none" id="tableContainer">
+            <table class="table table-striped table-hover">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>اسم التخصص</th>
+                        <th>الحالة</th>
+                        <th>عدد المدربين</th>
+                        <th>عدد الأطفال</th>
+                        <th>الإجراءات</th>
+                    </tr>
+                </thead>
+                <tbody id="specialtyTable"></tbody>
+            </table>
+        </div>
+        <div id="noDataMessage" class="alert alert-info text-center d-none">
+            <i class="fas fa-info-circle me-2"></i> لا توجد تخصصات مسجلة حتى الآن
+        </div>
+    </div>
+</div>
+
+<!-- عنصر لعرض التنبيهات -->
+<div id="alertToast" class="alert alert-success alert-dismissible fade show alert-toast d-none" role="alert">
+    <span id="alertMessage"></span>
+    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+</div>
+
+<script>
+    const apiBase = "http://localhost:8000/api";
+    let allTrainers = [];
+    let allChildren = [];
+    
+    // عرض رسالة تنبيه
+    function showAlert(message, type = 'success') {
+        const alert = document.getElementById('alertToast');
+        const alertMessage = document.getElementById('alertMessage');
+        
+        alert.className = `alert alert-${type} alert-dismissible fade show alert-toast`;
+        alertMessage.textContent = message;
+        alert.classList.remove('d-none');
+        
+        setTimeout(() => {
+            alert.classList.add('d-none');
+        }, 5000);
+    }
+    
+    async function loadAllData() {
+        try {
+            // تحميل المدربين
+            const trainersRes = await fetch(`${apiBase}/auth/getAllTrainers`);
+            if (trainersRes.ok) {
+                allTrainers = await trainersRes.json();
+            }
+    
+            // تحميل الأطفال
+            const childrenRes = await fetch(`${apiBase}/children/getAllChildrenprofile`);
+            if (childrenRes.ok) {
+                allChildren = await childrenRes.json();
+            }
+    
+            // تحميل التخصصات
+            await loadSpecialties();
+        } catch(err) {
+            console.error('Error loading data:', err);
+            showAlert('فشل تحميل البيانات', 'danger');
+        }
+    }
+    
+    async function loadSpecialties() {
+        try {
+            const res = await fetch(`${apiBase}/spec/allSpec`);
+            if (!res.ok) {
+                showNoData();
+                throw new Error('Failed to load specialties');
+            }
+            
+            const specs = await res.json();
+            displaySpecialties(specs);
+        } catch(err) {
+            console.error('Error loading specialties:', err);
+            showNoData();
+            showAlert('فشل تحميل التخصصات', 'danger');
+        }
+    }
+    
+    function displaySpecialties(specs) {
+        const table = document.getElementById('specialtyTable');
+        table.innerHTML = "";
+    
+        if (specs.length === 0) {
+            showNoData();
+            return;
+        }
+    
+        specs.forEach((spec, index) => {
+            const trainersCount = allTrainers.filter(t => t.specialtyId === spec.id || t.specialty === spec.id).length;
+            const childrenCount = allChildren.filter(c => c.specialtyId === spec.id || c.specialty === spec.id).length;
+    
+            const row = document.createElement('tr');
+            row.innerHTML = `
+                <td>${index + 1}</td>
+                <td>${spec.name}</td>
+                <td>
+                    <span class="badge ${spec.enabled ? 'bg-success' : 'bg-danger'} badge-status" onclick="toggleStatus(${spec.id}, ${spec.enabled})">
+                        ${spec.enabled ? 'مفعل' : 'غير مفعل'}
+                    </span>
+                </td>
+                <td><span class="stat-badge">${trainersCount}</span></td>
+                <td><span class="stat-badge">${childrenCount}</span></td>
+                <td>
+                    <button class="btn btn-sm btn-outline-danger action-btn" onclick="deleteSpecialty(${spec.id}, '${spec.name}')">
+                        <i class="fas fa-trash"></i>
+                    </button>
+                </td>
+            `;
+            table.appendChild(row);
+        });
+    
+        document.getElementById('loadingIndicator').classList.add('d-none');
+        document.getElementById('tableContainer').classList.remove('d-none');
+        document.getElementById('noDataMessage').classList.add('d-none');
+    }
+    
+    function showNoData() {
+        document.getElementById('loadingIndicator').classList.add('d-none');
+        document.getElementById('tableContainer').classList.add('d-none');
+        document.getElementById('noDataMessage').classList.remove('d-none');
+    }
+    
+    // إضافة تخصص
+    async function addSpecialty() {
+        const nameInput = document.getElementById('specialtyName');
+        const name = nameInput.value.trim();
+        
+        if (!name) {
+            showAlert('يرجى إدخال اسم التخصص', 'warning');
+            nameInput.focus();
+            return;
+        }
+    
+        const addButton = document.getElementById('addSpecialtyBtn');
+        const originalText = addButton.innerHTML;
+        
+        addButton.disabled = true;
+        addButton.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span> جاري الإضافة...';
+        
+        try {
+            const res = await fetch(`${apiBase}/spec/addSpec`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ name })
+            });
+    
+            if (res.ok) {
+                showAlert('تم إضافة التخصص بنجاح');
+                nameInput.value = "";
+                await loadAllData();
+            } else {
+                const result = await res.json();
+                throw new Error(result.message || 'فشل إضافة التخصص');
+            }
+        } catch (error) {
+            console.error('Error adding specialty:', error);
+            showAlert(error.message || 'فشل إضافة التخصص', 'danger');
+        } finally {
+            addButton.disabled = false;
+            addButton.innerHTML = originalText;
+        }
+    }
+    
+    // تفعيل / تعطيل
+    async function toggleStatus(id, currentStatus) {
+        if (!confirm(`هل أنت متأكد من أنك تريد ${currentStatus ? 'تعطيل' : 'تفعيل'} هذا التخصص؟`)) {
+            return;
+        }
+        
+        try {
+            const endpoint = currentStatus ? 'deleteSpec' : 'enableSpec';
+            const res = await fetch(`${apiBase}/spec/${endpoint}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ specId: id })
+            });
+            
+            if (res.ok) {
+                showAlert(`تم ${currentStatus ? 'تعطيل' : 'تفعيل'} التخصص بنجاح`);
+                await loadAllData();
+            } else {
+                const result = await res.json();
+                throw new Error(result.message || 'فشل في تغيير حالة التخصص');
+            }
+        } catch (error) {
+            console.error('Error toggling specialty status:', error);
+            showAlert(error.message || 'فشل في تغيير حالة التخصص', 'danger');
+        }
+    }
+    
+    // حذف
+    async function deleteSpecialty(id, name) {
+        if (!confirm(`هل أنت متأكد من أنك تريد حذف التخصص "${name}"؟ هذا الإجراء لا يمكن التراجع عنه.`)) {
+            return;
+        }
+        
+        try {
+            const res = await fetch(`${apiBase}/spec/deleteSpec`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ specId: id })
+            });
+            
+            if (res.ok) {
+                showAlert('تم حذف التخصص بنجاح');
+                await loadAllData();
+            } else {
+                const result = await res.json();
+                throw new Error(result.message || 'فشل حذف التخصص');
+            }
+        } catch (error) {
+            console.error('Error deleting specialty:', error);
+            showAlert(error.message || 'فشل حذف التخصص', 'danger');
+        }
+    }
+    
+    // تحميل البيانات عند بدء التشغيل
+    window.addEventListener("DOMContentLoaded", () => {
+        loadAllData();
+    });
+    </script>
+    
+
+</body>
+</html>

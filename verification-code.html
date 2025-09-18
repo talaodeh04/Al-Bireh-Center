@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>رمز التحقق | مركز البيرة للتأهيل الشامل</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal&display=swap" rel="stylesheet" />
+  <style>
+
+.verification-container {
+      max-width: 500px;
+      margin: 2rem auto;
+      padding: 2rem;
+      background: white;
+      border-radius: 8px;
+      box-shadow: 0 0 15px rgba(0, 0, 0, 0.1);
+    }
+    
+    .note {
+      color: #555;
+      text-align: center;
+      margin-bottom: 1.5rem;
+    }
+    
+    .code-inputs {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+    
+    .code-inputs input {
+      width: 40px;
+      height: 50px;
+      text-align: center;
+      font-size: 1.5rem;
+      border: 1px solid #ddd;
+      border-radius: 5px;
+    }
+    
+    .success-message {
+      color: #27ae60;
+      background-color: #d5f5e3;
+      padding: 10px;
+      border-radius: 5px;
+      margin: 10px 0;
+      text-align: center;
+      display: none;
+    }
+    
+    .error-message {
+      color: #e74c3c;
+      background-color: #fadbd8;
+      padding: 10px;
+      border-radius: 5px;
+      margin: 10px 0;
+      text-align: center;
+      display: none;
+    }
+    
+    .loading {
+      display: none;
+      text-align: center;
+      margin: 10px 0;
+      color: #3498db;
+    }
+    
+    .resend-link {
+      cursor: pointer;
+      color: #3498db;
+    }
+    
+    .resend-link.disabled {
+      color: #95a5a6;
+      cursor: not-allowed;
+    }
+    
+    .timer {
+      text-align: center;
+      color: #7f8c8d;
+      margin-top: 5px;
+    }
+  </style>
+</head>
+<body>
+  <div class="verification-container">
+    <div class="logo-container">
+      <img src="images/logo.png" alt="شعار المركز" class="center-logo" />
+    </div>
+
+    <h2>رمز التحقق</h2>
+    <p class="note" id="emailNote">تم إرسال رمز إلى بريدك الإلكتروني. أدخله أدناه.</p>
+
+    <div id="successMessage" class="success-message"></div>
+    <div id="errorMessage" class="error-message"></div>
+    <div id="loading" class="loading">جاري التحقق...</div>
+
+    <form id="verificationForm">
+      <div class="code-inputs">
+        <input type="text" maxlength="1" pattern="\d" inputmode="numeric" autofocus />
+        <input type="text" maxlength="1" pattern="\d" inputmode="numeric" />
+        <input type="text" maxlength="1" pattern="\d" inputmode="numeric" />
+        <input type="text" maxlength="1" pattern="\d" inputmode="numeric" />
+        <input type="text" maxlength="1" pattern="\d" inputmode="numeric" />
+        <input type="text" maxlength="1" pattern="\d" inputmode="numeric" />
+      </div>
+      
+      <input type="hidden" id="fullCode" />
+      <input type="hidden" id="email" />
+      
+      <button type="submit" id="submitBtn">تأكيد</button>
+
+      <div class="extras">
+        <span id="resendLink" class="resend-link">إعادة إرسال الرمز</span>
+        <div class="timer" id="timer">(يمكنك إعادة الإرسال بعد 60 ثانية)</div>
+      </div>
+    </form>
+  </div>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', function() {
+      const urlParams = new URLSearchParams(window.location.search);
+      const email = urlParams.get('email');
+      document.getElementById('email').value = email;
+      document.getElementById('emailNote').textContent += ` ${email}`;
+      
+      const inputs = document.querySelectorAll('.code-inputs input');
+      const fullCodeInput = document.getElementById('fullCode');
+      
+      inputs.forEach((input, index) => {
+        input.addEventListener('input', (e) => {
+          if (!/^\d*$/.test(e.target.value)) {
+            e.target.value = '';
+            return;
+          }
+          
+          if (e.target.value.length === 1 && index < inputs.length - 1) {
+            inputs[index + 1].focus();
+          }
+          
+          updateFullCode();
+        });
+        
+        // التعامل مع مفتاح backspace
+        input.addEventListener('keydown', (e) => {
+          if (e.key === 'Backspace' && e.target.value === '' && index > 0) {
+            inputs[index - 1].focus();
+          }
+        });
+      });
+      
+      function updateFullCode() {
+        let code = '';
+        inputs.forEach(input => {
+          code += input.value;
+        });
+        fullCodeInput.value = code;
+      }
+      
+      const resendLink = document.getElementById('resendLink');
+      const timerElement = document.getElementById('timer');
+      let countdown = 60;
+      
+      function updateTimer() {
+        timerElement.textContent = `(يمكنك إعادة الإرسال بعد ${countdown} ثانية)`;
+        countdown--;
+        
+        if (countdown < 0) {
+          clearInterval(timerInterval);
+          timerElement.style.display = 'none';
+          resendLink.classList.remove('disabled');
+        }
+      }
+      
+      let timerInterval = setInterval(updateTimer, 1000);
+      
+      resendLink.addEventListener('click', async function() {
+        if (this.classList.contains('disabled')) return;
+        
+        this.classList.add('disabled');
+        countdown = 60;
+        timerElement.style.display = 'block';
+        timerInterval = setInterval(updateTimer, 1000);
+        
+        try {
+          const response = await fetch('http://localhost:8000/api/auth/resend-code', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ email }),
+          });
+          
+          if (!response.ok) {
+            throw new Error('فشل إعادة إرسال الرمز');
+          }
+          
+          document.getElementById('successMessage').textContent = 'تم إعادة إرسال رمز التحقق بنجاح';
+          document.getElementById('successMessage').style.display = 'block';
+        } catch (error) {
+          document.getElementById('errorMessage').textContent = error.message;
+          document.getElementById('errorMessage').style.display = 'block';
+        }
+      });
+      
+      document.getElementById('verificationForm').addEventListener('submit', async function(e) {
+        e.preventDefault();
+        
+        const code = fullCodeInput.value;
+        const email = document.getElementById('email').value;
+        const submitBtn = document.getElementById('submitBtn');
+        const loadingElement = document.getElementById('loading');
+        const successElement = document.getElementById('successMessage');
+        const errorElement = document.getElementById('errorMessage');
+        
+        successElement.style.display = 'none';
+        errorElement.style.display = 'none';
+        
+        if (code.length !== 6) {
+          errorElement.textContent = 'الرجاء إدخال رمز مكون من 6 أرقام';
+          errorElement.style.display = 'block';
+          return;
+        }
+        
+        submitBtn.disabled = true;
+        loadingElement.style.display = 'block';
+        
+        try {
+          const response = await fetch('http://localhost:8000/api/auth/verify-code', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ email, code }),
+          });
+          
+          const data = await response.json();
+          
+          if (response.ok) {
+            window.location.href = `reset-password.html?email=${encodeURIComponent(email)}&token=${data.token}`;
+          } else {
+            throw new Error(data.message || 'رمز التحقق غير صحيح');
+          }
+        } catch (error) {
+          errorElement.textContent = error.message;
+          errorElement.style.display = 'block';
+        } finally {
+          submitBtn.disabled = false;
+          loadingElement.style.display = 'none';
+        }
+      });
+    });
+  </script>
+</body>
+</html>

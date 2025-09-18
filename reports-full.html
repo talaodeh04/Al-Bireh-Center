@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <title>📊 التقرير الشامل</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <!-- Font Awesome -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+
+  <!-- Excel + PDF -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
+
+  <!-- jQuery -->
+  <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+
+  <!-- Select2 -->
+  <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+
+  <style>
+    body { font-family: 'Segoe UI', Tahoma, sans-serif; background: #f0f4f8; padding: 20px; margin: 0; color: #333; }
+    .container { max-width: 1200px; margin: 0 auto; background: white; border-radius: 10px; box-shadow: 0 5px 15px rgba(0,0,0,0.1); padding: 20px; }
+    .header-container { text-align: center; margin-bottom: 20px; border-bottom: 2px solid #3498db; padding-bottom: 10px; }
+    .report-title { font-size: 26px; font-weight: bold; color: #2c3e50; }
+    .search-section { background: #ecf0f1; padding: 15px; border-radius: 8px; margin-bottom: 20px; display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+    .search-box { padding: 10px; border: 1px solid #bdc3c7; border-radius: 6px; font-size: 15px; min-width: 160px; }
+    #trainer-filter { min-width: 220px; }
+    .action-btn { padding: 10px 18px; border: none; border-radius: 6px; cursor: pointer; color: white; display: flex; align-items: center; gap: 8px; font-weight: bold; transition: 0.3s; }
+    .search-btn { background: #27ae60; } .search-btn:hover { background: #219653; }
+    .reset-btn { background: #e74c3c; } .reset-btn:hover { background: #c0392b; }
+    table { width: 100%; border-collapse: collapse; margin-top: 15px; direction: rtl; }
+    th { background: #2980b9; color: white; padding: 12px; text-align: center; }
+    td { padding: 10px; border-bottom: 1px solid #ecf0f1; text-align: center; }
+    tr:nth-child(even) { background: #f9f9f9; }
+    .no-data { text-align: center; padding: 20px; color: #7f8c8d; }
+    .export-btns { margin-top: 20px; display: flex; justify-content: center; gap: 15px; flex-wrap: wrap; }
+    .export-btn { padding: 10px 20px; border: none; border-radius: 6px; cursor: pointer; color: white; font-weight: bold; display: flex; align-items: center; gap: 8px; }
+    .excel { background: #27ae60; } .pdf { background: #e74c3c; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header-container">
+      <div class="report-title">📊 التقرير الشامل</div>
+    </div>
+
+    <div class="search-section">
+      <input type="text" class="search-box" id="firstName" placeholder="الاسم الأول" />
+      <input type="text" class="search-box" id="lastName" placeholder="الاسم الأخير" />
+      <select class="search-box" id="trainer-filter" multiple></select>
+      <input type="date" class="search-box" id="start-date" />
+      <input type="date" class="search-box" id="end-date" />
+      <button class="action-btn search-btn" onclick="applyFilters()"><i class="fas fa-search"></i> بحث</button>
+      <button class="action-btn reset-btn" onclick="resetFilters()"><i class="fas fa-redo"></i> إعادة ضبط</button>
+    </div>
+
+    <table id="full-report">
+      <thead>
+        <tr>
+          <th>اسم الطفل</th>
+          <th>نوع الباقة</th>
+          <th>رقم الباقة</th>
+          <th>عدد الجلسات</th>
+          <th>الجلسات المكتملة</th>
+          <th>اسم المدرب</th>
+          <th>تاريخ إنشاء الحساب</th>
+        </tr>
+      </thead>
+      <tbody id="report-body">
+        <tr><td colspan="7" class="no-data">لا توجد بيانات لعرضها</td></tr>
+      </tbody>
+    </table>
+
+    <div class="export-btns">
+      <button class="export-btn excel" onclick="exportExcel()"><i class="fas fa-file-excel"></i> تصدير Excel</button>
+      <button class="export-btn pdf" onclick="exportPDF()"><i class="fas fa-file-pdf"></i> تصدير PDF</button>
+    </div>
+  </div>
+
+  <script>
+    let allData = [];
+
+    async function loadData() {
+      try {
+        const res = await fetch("/api/reports/fullReport"); // بدون توكن
+        allData = await res.json();
+        populateTrainers();
+        displayData(allData);
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    function populateTrainers() {
+      const trainerSelect = document.getElementById("trainer-filter");
+      const trainers = [...new Set(allData.map(item => item.trainer).filter(Boolean))];
+      trainers.forEach(t => {
+        const opt = document.createElement("option");
+        opt.value = t;
+        opt.textContent = t;
+        trainerSelect.appendChild(opt);
+      });
+      // تفعيل Select2
+      $('#trainer-filter').select2({
+        placeholder: "اختر المدربين",
+        allowClear: true,
+        width: '220px'
+      });
+    }
+
+    function applyFilters() {
+      const firstName = document.getElementById("firstName").value.trim().toLowerCase();
+      const lastName = document.getElementById("lastName").value.trim().toLowerCase();
+      const trainers = $('#trainer-filter').val(); // مصفوفة للمدربين
+      const startDate = document.getElementById("start-date").value;
+      const endDate = document.getElementById("end-date").value;
+
+      let filtered = allData.filter(item => {
+        let include = true;
+        if (firstName && !item.firstName.toLowerCase().includes(firstName)) include = false;
+        if (lastName && !item.lastName.toLowerCase().includes(lastName)) include = false;
+        if (trainers.length > 0 && !trainers.includes(item.trainer)) include = false;
+        if (startDate && new Date(item.accountCreated) < new Date(startDate)) include = false;
+        if (endDate && new Date(item.accountCreated) > new Date(endDate)) include = false;
+        return include;
+      });
+
+      displayData(filtered);
+    }
+
+    function resetFilters() {
+      document.getElementById("firstName").value = "";
+      document.getElementById("lastName").value = "";
+      $('#trainer-filter').val(null).trigger('change'); // مسح المدربين
+      document.getElementById("start-date").value = "";
+      document.getElementById("end-date").value = "";
+      displayData(allData);
+    }
+
+    function displayData(data) {
+      const tbody = document.getElementById("report-body");
+      tbody.innerHTML = "";
+      if (data.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" class="no-data">لا توجد بيانات</td></tr>`;
+        return;
+      }
+      data.forEach(item => {
+        const row = `
+          <tr>
+            <td>${item.firstName} ${item.lastName}</td>
+            <td>${item.packageType}</td>
+            <td>${item.packageNumber}</td>
+            <td>${item.totalSessions}</td>
+            <td>${item.completedSessions}</td>
+            <td>${item.trainer}</td>
+            <td>${item.accountCreated}</td>
+          </tr>`;
+        tbody.innerHTML += row;
+      });
+    }
+
+    function exportExcel() {
+      if (allData.length === 0) return alert("لا توجد بيانات للتصدير");
+      const ws = XLSX.utils.json_to_sheet(allData.map(item => ({
+        "اسم الطفل": `${item.firstName} ${item.lastName}`,
+        "نوع الباقة": item.packageType,
+        "رقم الباقة": item.packageNumber,
+        "عدد الجلسات": item.totalSessions,
+        "المكتملة": item.completedSessions,
+        "اسم المدرب": item.trainer,
+        "تاريخ الإنشاء": item.accountCreated
+      })));
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "التقرير الشامل");
+      XLSX.writeFile(wb, "التقرير_الشامل.xlsx");
+    }
+
+    function exportPDF() {
+      if (allData.length === 0) return alert("لا توجد بيانات للتصدير");
+
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ orientation: "landscape" });
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(16);
+      doc.text("التقرير الشامل", 150, 15, { align: "center" });
+
+      const body = allData.map(item => [
+        `${item.firstName} ${item.lastName}`,
+        item.packageType,
+        item.packageNumber,
+        item.totalSessions,
+        item.completedSessions,
+        item.trainer,
+        item.accountCreated
+      ]);
+
+      doc.autoTable({
+        head: [['اسم الطفل','نوع الباقة','رقم الباقة','عدد الجلسات','المكتملة','اسم المدرب','تاريخ الإنشاء']],
+        body: body,
+        startY: 25,
+        styles: { halign: "center", font: "helvetica" },
+        headStyles: { fillColor: [41,128,185], textColor: 255 },
+        alternateRowStyles: { fillColor: [245, 245, 245] }
+      });
+
+      doc.save("التقرير_الشامل.pdf");
+    }
+
+    document.addEventListener("DOMContentLoaded", loadData);
+  </script>
+</body>
+</html>

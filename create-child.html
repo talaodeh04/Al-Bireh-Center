@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>إنشاء حساب طفل | مركز البيرة للتأهيل</title>
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Tajawal', sans-serif;
+      background-color: #f2f2f2;
+      margin: 0;
+      padding: 20px;
+      direction: rtl;
+    }
+
+    .container {
+      max-width: 850px;
+      margin: auto;
+      background-color: #fff;
+      padding: 30px 25px;
+      border-radius: 12px;
+      box-shadow: 0 0 12px rgba(0,0,0,0.1);
+    }
+
+    h1 {
+      text-align: center;
+      margin-bottom: 25px;
+      color: #007b9e;
+    }
+
+    .section-title {
+      margin-top: 30px;
+      margin-bottom: 15px;
+      font-size: 18px;
+      color: #333;
+      border-bottom: 1px solid #ddd;
+      padding-bottom: 5px;
+    }
+
+    form {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .form-row {
+      display: flex;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+
+    .form-group {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+
+    label {
+      font-weight: bold;
+      margin-bottom: 6px;
+    }
+
+    input, select {
+      padding: 10px;
+      font-size: 15px;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      background-color: #fdfdfd;
+    }
+
+    button {
+      background-color: #007b9e;
+      color: white;
+      padding: 14px 25px;
+      font-size: 16px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      display: block;
+      margin: 30px auto 0;
+    }
+
+    button:hover {
+      background-color: #005f7a;
+    }
+
+    @media (max-width: 700px) {
+      .form-row {
+        flex-direction: column;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <h1>إنشاء حساب طفل</h1>
+    <form id="childForm">
+
+      <!-- بيانات الطفل -->
+      <div class="section-title">بيانات الطفل</div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="child-first">الاسم الأول </label>
+          <input type="text" id="child-first" required />
+        </div>
+        <div class="form-group">
+          <label for="child-last">الاسم الثاني </label>
+          <input type="text" id="child-last" required />
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="child-id">رقم الهوية </label>
+          <input type="text" id="child-id" required />
+        </div>
+        <div class="form-group">
+          <label for="birth-date">تاريخ الميلاد</label>
+          <input type="date" id="birth-date" required />
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="gender">الجنس</label>
+          <select id="gender" required>
+            <option disabled selected>اختر الجنس</option>
+            <option value="ذكر">ذكر</option>
+            <option value="أنثى">أنثى</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- بيانات ولي الأمر -->
+      <div class="section-title">بيانات ولي الأمر</div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="guardian-first">الاسم الأول </label>
+          <input type="text" id="guardian-first" required />
+        </div>
+        <div class="form-group">
+          <label for="guardian-last">الاسم الثاني </label>
+          <input type="text" id="guardian-last" required />
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="guardian-id">رقم الهوية</label>
+          <input type="text" id="guardian-id" required />
+        </div>
+        <div class="form-group">
+          <label for="phone">رقم الهاتف</label>
+          <input type="tel" id="phone" required />
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="email">البريد الإلكتروني</label>
+          <input type="email" id="email" placeholder="example@mail.com" required />
+        </div>
+        <div class="form-group">
+          <label for="relation">صلة القرابة</label>
+          <select id="relation" required>
+            <option disabled selected>اختر صلة القرابة</option>
+            <option value="أب">أب</option>
+            <option value="أم">أم</option>
+            <option value="أخ">أخ</option>
+            <option value="أخت">أخت</option>
+            <option value="جد/جدة">جد/جدة</option>
+            <option value="غير ذلك">غير ذلك</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- بيانات التقييم المبدئي -->
+      <div class="section-title">بيانات جلسة التقييم المبدئي</div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="register-date">تاريخ الجلسة</label>
+          <input type="date" id="register-date" required />
+        </div>
+        <div class="form-group">
+          <label for="session-time">موعد الجلسة</label>
+          <input type="time" id="session-time" required />
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="trainer">اسم المدرب</label>
+          <select id="trainer" required>
+            <option disabled selected>جاري تحميل المدربين...</option>
+          </select>
+        </div>
+      </div>
+
+      <button type="submit">حفظ البيانات</button>
+    </form>
+  </div>
+
+  <script>
+    const token = localStorage.getItem("token"); // لازم يكون محفوظه بعد الـ login
+
+    // جلب المدربين من API
+    async function loadTrainers() {
+      try {
+        const res = await fetch("http://localhost:8000/api/getAllTrainers", {
+          headers: { "Authorization": "Bearer " + token }
+        });
+        if (!res.ok) throw new Error("فشل جلب المدربين");
+        const trainers = await res.json();
+        const select = document.getElementById("trainer");
+        select.innerHTML = '<option disabled selected>اختر المدرب</option>';
+        trainers.forEach(t => {
+          const opt = document.createElement("option");
+          opt.value = t.first_name + " " + t.last_name;
+          opt.textContent = t.first_name + " " + t.last_name;
+          select.appendChild(opt);
+        });
+      } catch (err) {
+        console.error(err);
+        document.getElementById("trainer").innerHTML = '<option disabled selected>تعذر تحميل المدربين</option>';
+      }
+    }
+
+    // إرسال بيانات الطفل
+    document.getElementById("childForm").addEventListener("submit", async function(e) {
+      e.preventDefault();
+
+      const childData = {
+        first_name: document.getElementById("child-first").value.trim(),
+        last_name: document.getElementById("child-last").value.trim(),
+        national_id: document.getElementById("child-id").value.trim(),
+        birth_date: document.getElementById("birth-date").value,
+        gender: document.getElementById("gender").value,
+        guardian_first: document.getElementById("guardian-first").value.trim(),
+        guardian_last: document.getElementById("guardian-last").value.trim(),
+        guardian_id: document.getElementById("guardian-id").value.trim(),
+        phone: document.getElementById("phone").value.trim(),
+        email: document.getElementById("email").value.trim(),
+        relation: document.getElementById("relation").value,
+        register_date: document.getElementById("register-date").value,
+        session_time: document.getElementById("session-time").value,
+        trainer: document.getElementById("trainer").value
+      };
+
+      try {
+        const response = await fetch("http://localhost:8000/api/children/createNewChild", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": "Bearer " + token
+          },
+          body: JSON.stringify(childData)
+        });
+
+        const result = await response.json();
+
+        if (response.ok) {
+          alert("تم إنشاء حساب الطفل بنجاح!");
+          this.reset();
+        } else {
+          alert("حدث خطأ: " + (result.message || "فشل في إنشاء الحساب"));
+        }
+      } catch (err) {
+        console.error(err);
+        alert("خطأ في الاتصال بالسيرفر.");
+      }
+    });
+
+    // تحميل المدربين عند فتح الصفحة
+    loadTrainers();
+  </script>
+</body>
+</html>

@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>تسجيل الدخول | مركز البيرة للتأهيل الشامل</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal&display=swap" rel="stylesheet" />
+  <style>
+    /* أنماط إضافية للتحميل والرسائل */
+    .loading {
+      display: none;
+      text-align: center;
+      margin: 10px 0;
+      color: #3498db;
+    }
+    .error-message {
+      color: #e74c3c;
+      background-color: #fadbd8;
+      padding: 10px;
+      border-radius: 5px;
+      margin: 10px 0;
+      text-align: center;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="login-container">
+    <div class="logo-container">
+      <img src="images/logo.png" alt="شعار المركز" class="center-logo" />
+    </div>
+
+    <h2>تسجيل الدخول</h2>
+
+    <!-- رسالة الخطأ -->
+    <div id="errorMessage" class="error-message"></div>
+
+    <form onsubmit="handleLogin(event)">
+      <label for="email">البريد الإلكتروني</label>
+      <input type="email" id="email" placeholder="أدخل بريدك الإلكتروني" required />
+
+      <label for="password">كلمة المرور</label>
+      <input type="password" id="password" placeholder="أدخل كلمة المرور" required />
+
+      <!-- مؤشر التحميل -->
+      <div id="loading" class="loading">جاري التحقق...</div>
+
+      <button type="submit">تسجيل الدخول</button>
+
+      <div class="extras">
+        <a href="forgot-password.html">نسيت كلمة المرور؟</a>
+      </div>
+    </form>
+  </div>
+
+  <script>
+    async function handleLogin(event) {
+      event.preventDefault();
+      
+      const email = document.getElementById("email").value;
+      const password = document.getElementById("password").value;
+      const errorElement = document.getElementById("errorMessage");
+      const loadingElement = document.getElementById("loading");
+
+      // إظهار تحميل وإخفاء أي أخطاء سابقة
+      loadingElement.style.display = "block";
+      errorElement.style.display = "none";
+
+      try {
+        const response = await fetch('http://localhost:8000/api/auth/login', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ email, password }),
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(data.message || 'فشل تسجيل الدخول');
+        }
+
+        // حفظ التوكن
+        localStorage.setItem('token', data.token);
+        localStorage.setItem('user', JSON.stringify(data.user));
+        
+        // توجيه المستخدم 
+        if (data.user.role === 'admin') {
+          window.location.href = 'admin-dashboard.html';
+        } else if (data.user.role === 'trainer') {
+          window.location.href = 'trainer-dashboard.html';
+        } else {
+          window.location.href = 'profile.html';
+        }
+
+      } catch (error) {
+        errorElement.textContent = error.message;
+        errorElement.style.display = "block";
+      } finally {
+        loadingElement.style.display = "none";
+      }
+    }
+
+    // التحقق من وجود مستخدم مسجل
+    document.addEventListener('DOMContentLoaded', () => {
+      const token = localStorage.getItem('token');
+      if (token) {
+        const user = JSON.parse(localStorage.getItem('user'));
+        if (user.role === 'admin') {
+          window.location.href = 'admin-dashboard.html';
+        } else {
+          window.location.href = 'trainer-dashboard.html';
+        }
+      }
+    });
+  </script>
+</body>
+</html>

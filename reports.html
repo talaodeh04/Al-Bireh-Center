@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <title>التقارير</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <!-- Font Awesome -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background-color: #f4f6f8;
+      margin: 0;
+      padding: 20px;
+    }
+
+    .container {
+      max-width: 1100px;
+      margin: auto;
+    }
+
+    h2 {
+      text-align: center;
+      margin-bottom: 30px;
+      color: #2c3e50;
+    }
+
+    .report-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 20px;
+    }
+
+    .card {
+      background-color: #fff;
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: 0 0 10px rgba(0,0,0,0.08);
+      transition: 0.3s;
+    }
+
+    .card:hover {
+      box-shadow: 0 0 15px rgba(0,0,0,0.15);
+    }
+
+    .card h3 {
+      margin-top: 0;
+      color: #2980b9;
+    }
+
+    .card p {
+      color: #555;
+      margin: 10px 0 20px;
+    }
+
+    .card button {
+      background-color: #3498db;
+      color: white;
+      border: none;
+      padding: 10px 15px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    .card i {
+      font-size: 24px;
+      color: #2ecc71;
+      margin-left: 8px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <h2><i class="fas fa-chart-bar"></i> التقارير</h2>
+
+    <div class="report-grid">
+
+      <!-- تقرير التقدم -->
+      <div class="card">
+        <h3><i class="fas fa-chart-line"></i> تقرير تقدم الطفل</h3>
+        <p>يعرض نسب التقدم لكل باقة بشكل بياني وجدولي.</p>
+        <button onclick="window.location.href='reports-progress.html'">عرض التقرير</button>
+      </div>
+
+      <!-- التقرير المالي -->
+      <div class="card">
+        <h3><i class="fas fa-file-invoice-dollar"></i> التقرير المالي</h3>
+        <p>يوضح تفاصيل الدفعات التي قام بها الطفل حسب كل باقة.</p>
+        <button onclick="window.location.href='reports-finance.html'">عرض التقرير</button>
+      </div>
+
+      <!-- تقرير المعالجين -->
+      <div class="card">
+        <h3><i class="fas fa-user-check"></i> تقرير الأطفال المعالَجين</h3>
+        <p>يعرض حالة التقدم لكل طفل تمت معالجته حسب كل باقة.</p>
+        <button onclick="window.location.href='reports-treated.html'">عرض التقرير</button>
+      </div>
+
+      <!-- التقرير الشامل -->
+      <div class="card">
+        <h3><i class="fas fa-layer-group"></i> التقرير الشامل</h3>
+        <p>يعرض بيانات الطفل، المدرب، الباقات، نسب التقدم مع خيارات فلترة.</p>
+        <button onclick="window.location.href='reports-full.html'">عرض التقرير</button>
+      </div>
+
+    </div>
+  </div>
+
+</body>
+</html>

@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ملف الطفل | مركز البيرة للتأهيل الشامل</title>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<style>
+body { font-family: 'Tajawal', sans-serif; background-color: #f5f5f5; margin: 0; padding: 20px; direction: rtl; }
+.child-profile-container { max-width: 1000px; margin: auto; background-color: #fff; padding: 30px; border-radius: 12px; box-shadow: 0 0 12px rgba(0,0,0,0.1); }
+.header-box h1 { text-align: center; margin-bottom: 30px; color: #007b9e; }
+.card { margin-bottom: 30px; border: 1px solid #ddd; border-radius: 10px; padding: 20px; }
+.card h2 { margin-bottom: 15px; color: #444; font-size: 20px; border-bottom: 1px solid #eee; padding-bottom: 10px; display:flex; justify-content:space-between; align-items:center; }
+.info-list { list-style: none; padding: 0; }
+.child-info ul { list-style: none; padding: 0; }
+.child-info li { margin-bottom: 8px; line-height: 1.6; display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid #f5f5f5; }
+.editable-field { display: flex; align-items: center; gap: 15px; width: 100%; }
+.field-content { flex-grow: 1; }
+.edit-icon { color: #007b9e; cursor: pointer; font-size: 16px; padding: 5px; }
+.session-table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+.session-table th, .session-table td { padding: 10px; text-align: center; border: 1px solid #ddd; }
+.session-table th { background-color: #007b9e; color: white; }
+.status { padding: 4px 10px; border-radius: 6px; font-size: 14px; }
+.status.completed { background-color: #d4edda; color: #155724; }
+.progress-group { display: flex; gap: 20px; flex-wrap: wrap; }
+.progress-item { flex: 1; min-width: 250px; }
+.progress-item label { display: block; margin-bottom: 5px; font-weight: bold; }
+.progress-item progress { width: 100%; height: 20px; }
+.progress-item span { display: inline-block; margin-top: 5px; }
+.actions { display: flex; justify-content: center; gap: 15px; margin-top: 30px; flex-wrap: wrap; }
+.btn { display: inline-flex; align-items: center; justify-content: center; background-color: #007b9e; color: white; padding: 12px 20px; text-decoration: none; border-radius: 8px; transition: all 0.3s; cursor: pointer; border: none; font-size: 15px; min-width: 180px; }
+.btn i { margin-left: 8px; }
+.btn:hover { background-color: #005f7a; transform: translateY(-2px); box-shadow: 0 4px 8px rgba(0,0,0,0.1); }
+.modal { display: none; position: fixed; top: 0; right: 0; bottom: 0; left: 0; background: rgba(0,0,0,0.5); z-index: 9999; align-items: center; justify-content: center; }
+.modal-content { background: #fff; padding: 30px; border-radius: 12px; width: 90%; max-width: 500px; }
+.modal-title { text-align: center; margin-bottom: 25px; color: #007b9e; font-size: 22px; }
+.form-group { margin-bottom: 20px; }
+.form-group label { display: block; margin-bottom: 8px; font-weight: bold; }
+.form-group select, .form-group textarea, .form-group input[type="text"], .form-group input[type="number"] { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #ddd; font-family: 'Tajawal', sans-serif; }
+.form-group textarea { resize: vertical; min-height: 100px; }
+.checkbox-list { display: grid; grid-template-columns: 1fr; gap: 10px; }
+.checkbox-item { display:flex; align-items:center; gap:10px; }
+.evaluation-slider { width: 100%; display: flex; align-items: center; gap: 15px; margin-top: 10px; }
+.evaluation-slider input[type="range"] { flex-grow: 1; }
+.evaluation-value { display: inline-block; width: 50px; text-align: center; font-weight: bold; font-size: 16px; }
+.modal-actions { display: flex; justify-content: center; gap: 15px; margin-top: 25px; }
+@media (max-width: 600px) { .progress-group { flex-direction: column; } .actions { flex-direction: column; align-items: center; } .btn { width: 100%; } .modal-actions { flex-direction: column; } .modal-actions .btn { width: 100%; } }
+</style>
+</head>
+<body>
+
+<section class="child-profile-container">
+  <div class="header-box"><h1>ملف الطفل</h1></div>
+
+  <!-- بيانات الطفل -->
+  <div class="card">
+    <h2>بيانات الطفل</h2>
+    <ul class="info-list">
+      <li>
+        <div class="editable-field">
+          <div class="field-content"><strong>الاسم الأول:</strong> <span class="editable-value" data-key="child.firstName">—</span></div>
+          <i class="fas fa-edit edit-icon"></i>
+        </div>
+      </li>
+      <li>
+        <div class="editable-field">
+          <div class="field-content"><strong>الاسم الأخير:</strong> <span class="editable-value" data-key="child.lastName">—</span></div>
+          <i class="fas fa-edit edit-icon"></i>
+        </div>
+      </li>
+      <li>
+        <div class="editable-field">
+          <div class="field-content"><strong>تاريخ الميلاد:</strong> <span class="editable-value" data-key="child.birthDate">—</span></div>
+          <i class="fas fa-edit edit-icon"></i>
+        </div>
+      </li>
+      <li>
+        <div class="editable-field">
+          <div class="field-content"><strong>الجنس:</strong> <span class="editable-value" data-key="child.gender">—</span></div>
+          <i class="fas fa-edit edit-icon"></i>
+        </div>
+      </li>
+      <li>
+        <div class="editable-field">
+          <div class="field-content"><strong>رقم الهوية:</strong> <span class="editable-value" data-key="child.nationalId">—</span></div>
+          <i class="fas fa-edit edit-icon"></i>
+        </div>
+      </li>
+    </ul>
+  </div>
+
+  <!-- بيانات ولي الأمر -->
+  <div class="card">
+    <h2>بيانات ولي الأمر</h2>
+    <ul class="info-list">
+      <li>
+        <div class="editable-field">
+          <div class="field-content"><strong>رقم هوية ولي الأمر:</strong> <span class="editable-value" data-key="guardian.id">—</span></div>
+          <i class="fas fa-edit edit-icon"></i>
+        </div>
+      </li>
+      <li>
+        <div class="editable-field">
+          <div class="field-content"><strong>صلة القرابة:</strong> <span class="editable-value" data-key="guardian.relation">—</span></div>
+          <i class="fas fa-edit edit-icon"></i>
+        </div>
+      </li>
+      <li>
+        <div class="editable-field">
+          <div class="field-content"><strong>رقم الواتساب:</strong> <span class="editable-value" data-key="guardian.whatsapp">—</span></div>
+          <i class="fas fa-edit edit-icon"></i>
+        </div>
+      </li>
+    </ul>
+  </div>
+
+  <!-- سجل الجلسات -->
+  <div class="card">
+    <h2>سجل الجلسات
+      <button id="addPackageBtn" class="btn" style="display:none; margin-left:10px;"><i class="fas fa-plus"></i> إضافة باقة</button>
+    </h2>
+
+    <table class="session-table">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>التاريخ</th>
+          <th>المدرب</th>
+          <th>الحالة</th>
+        </tr>
+      </thead>
+      <tbody id="sessionBody"></tbody>
+    </table>
+    <div style="text-align:center; margin-top:15px;">
+      <button class="btn" id="showMoreSessions">عرض المزيد</button>
+    </div>
+  </div>
+
+  <!-- التقدم في الباقات -->
+  <div class="card">
+    <h2>التقدم في الباقات</h2>
+    <div class="progress-group" id="progressContainer"></div>
+  </div>
+
+  <!-- أزرار التقييم والدفعات -->
+  <div class="actions">
+    <button class="btn" onclick="openInitialEvaluationModal()"><i class="fas fa-file-alt"></i> التقييم المبدئي</button>
+    <button class="btn" onclick="openFinalEvaluationModal()"><i class="fas fa-chart-line"></i> التقييم النهائي</button>
+    <a id="paymentsBtn" class="btn">
+      <i class="fas fa-file-invoice-dollar"></i> الدفعات المالية
+    </a>
+    
+  </div>
+</section>
+
+<!-- مودال التقييم المبدئي -->
+<div class="modal" id="initialEvaluationModal">
+  <div class="modal-content">
+    <h2 class="modal-title">التقييم المبدئي</h2>
+    <div class="form-group">
+      <label>اختر الباقات</label>
+      <div class="checkbox-list" id="initialServicesCheckboxes">
+        <div class="checkbox-item"><input type="checkbox" value="نطق"> نطق</div>
+        <div class="checkbox-item"><input type="checkbox" value="لغة"> لغة</div>
+        <div class="checkbox-item"><input type="checkbox" value="مهارات اجتماعية"> مهارات اجتماعية</div>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>ملاحظات</label>
+      <textarea id="initialNotes"></textarea>
+    </div>
+    <div class="modal-actions">
+      <button class="btn" onclick="saveInitialEvaluation()">حفظ</button>
+      <button class="btn" onclick="closeModal('initialEvaluationModal')">إلغاء</button>
+    </div>
+  </div>
+</div>
+
+<!-- مودال التقييم النهائي -->
+<div class="modal" id="finalEvaluationModal">
+  <div class="modal-content">
+    <h2 class="modal-title">التقييم النهائي</h2>
+    <div id="finalEvaluationsContainer"></div>
+    <div class="modal-actions">
+      <button class="btn" onclick="saveFinalEvaluation()">حفظ</button>
+      <button class="btn" onclick="closeModal('finalEvaluationModal')">إلغاء</button>
+    </div>
+  </div>
+</div>
+
+<!-- مودال إضافة باقة -->
+<div class="modal" id="addPackageModal">
+  <div class="modal-content">
+    <h2 class="modal-title">إضافة باقة جديدة</h2>
+    <div class="form-group" id="addPackagesCheckboxes">
+      <div class="checkbox-item"><input type="checkbox" value="نطق"> نطق</div>
+      <div class="checkbox-item"><input type="checkbox" value="لغة"> لغة</div>
+      <div class="checkbox-item"><input type="checkbox" value="مهارات اجتماعية"> مهارات اجتماعية</div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn" onclick="savePackage()">حفظ</button>
+      <button class="btn" onclick="closeModal('addPackageModal')">إلغاء</button>
+    </div>
+  </div>
+</div>
+
+<!-- لا تحتاج لملف خارجي child-profile.js طالما كل الدوال هنا -->
+<script>
+  const isAdmin = true; // عدّلها بناءً على دور المستخدم
+
+  const params = new URLSearchParams(window.location.search);
+  const childId = params.get('childId') || '122246789'; // fallback
+
+  /* ===== الجلسات ===== */
+  let sessionsData = [];
+  let visibleSessions = 3;
+  const sessionBody = document.getElementById('sessionBody');
+  const showMoreBtn = document.getElementById('showMoreSessions');
+
+  async function fetchSessions() {
+    try {
+      const res = await fetch(`/api/all-sessions-for-child?childId=${childId}`);
+      if (!res.ok) throw new Error('فشل جلب الجلسات');
+      sessionsData = await res.json();
+      sessionsData.sort((a,b)=> new Date(b.date) - new Date(a.date));
+      renderSessions();
+    } catch(err) {
+      console.error(err);
+      sessionBody.innerHTML = '<tr><td colspan="4">تعذر جلب الجلسات</td></tr>';
+      showMoreBtn.style.display = 'none';
+    }
+  }
+
+  function renderSessions() {
+    sessionBody.innerHTML = '';
+    const rows = sessionsData.slice(0, visibleSessions);
+    if (rows.length === 0) {
+      sessionBody.innerHTML = '<tr><td colspan="4">لا توجد جلسات</td></tr>';
+      showMoreBtn.style.display = 'none';
+      return;
+    }
+    rows.forEach((s, i) => {
+      const statusClass = s.status === 'completed' ? 'status completed' : 'status';
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td>${i + 1}</td>
+        <td>${s.date}</td>
+        <td>${s.trainer}</td>
+        <td><span class="${statusClass}">${s.status}</span></td>`;
+      sessionBody.appendChild(tr);
+    });
+    showMoreBtn.style.display = visibleSessions >= sessionsData.length ? 'none' : 'inline-block';
+  }
+  showMoreBtn.addEventListener('click', () => { visibleSessions += 3; renderSessions(); });
+
+  /* ===== الباقات ===== */
+  let packages = {};
+  const progressContainer = document.getElementById('progressContainer');
+  const addPackageBtn = document.getElementById('addPackageBtn');
+
+  async function fetchPackages() {
+    try {
+      const res = await fetch(`/api/all-packgaes-for-child?childId=${childId}`);
+      if (!res.ok) throw new Error('فشل جلب الباقات');
+      packages = await res.json(); // متوقع: { "نطق": [{sessionsCompleted, sessionsTotal, ...}], ... }
+      renderPackages();
+    } catch(err){
+      console.error(err);
+      progressContainer.innerHTML = '<div>تعذر جلب الباقات</div>';
+    }
+  }
+
+  function renderPackages() {
+    progressContainer.innerHTML='';
+    const services = Object.keys(packages || {});
+    if (services.length === 0) { progressContainer.innerHTML = '<div>لا توجد باقات</div>'; return; }
+    for (const service of services) {
+      packages[service].forEach((pkg, index) => {
+        const percent = pkg.sessionsTotal ? Math.round((pkg.sessionsCompleted / pkg.sessionsTotal) * 100) : 0;
+        const div = document.createElement('div');
+        div.className='progress-item';
+        div.innerHTML = `
+          <label><strong>${service} - باقة ${index+1}</strong> - ${pkg.sessionsCompleted} من ${pkg.sessionsTotal} جلسة</label>
+          <progress value="${pkg.sessionsCompleted}" max="${pkg.sessionsTotal}"></progress>
+          <span>${percent}%</span>`;
+        progressContainer.appendChild(div);
+      });
+    }
+  }
+
+  if (isAdmin) {
+    addPackageBtn.style.display='inline-flex';
+    addPackageBtn.addEventListener('click', () => openModal('addPackageModal'));
+  }
+
+  async function savePackage(){
+    const checks = Array.from(document.querySelectorAll('#addPackagesCheckboxes input[type="checkbox"]:checked'));
+    if (checks.length === 0){ alert('اختر باقة واحدة على الأقل'); return; }
+    const selectedPackages = checks.map(c=>c.value);
+    try{
+      const res = await fetch(`/api/children/${childId}/packages`, {
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({packages: selectedPackages})
+      });
+      if (!res.ok) throw new Error('فشل حفظ الباقات');
+      closeModal('addPackageModal');
+      fetchPackages();
+    } catch(err){ console.error(err); }
+  }
+
+  /* ===== التقييمات ===== */
+  function openInitialEvaluationModal(){ openModal('initialEvaluationModal'); }
+  async function saveInitialEvaluation(){
+    const checks = Array.from(document.querySelectorAll('#initialServicesCheckboxes input[type="checkbox"]:checked'));
+    if (checks.length === 0){ alert('اختر خدمة واحدة على الأقل'); return; }
+    const services = checks.map(c=>c.value);
+    const notes = document.getElementById('initialNotes').value.trim();
+    try{
+      const res = await fetch(`/api/children/${childId}/initial-evaluation`,{
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({services, notes})
+      });
+      if (!res.ok) throw new Error('فشل حفظ التقييم المبدئي');
+      closeModal('initialEvaluationModal');
+    }catch(err){ console.error(err); }
+  }
+
+  function openFinalEvaluationModal(){
+    const container = document.getElementById('finalEvaluationsContainer');
+    container.innerHTML = '';
+    for (const service in packages){
+      packages[service].forEach((pkg, index) => {
+        if (pkg.sessionsCompleted >= 8){
+          const id = `finalEval_${service}_${index+1}`;
+          const wrap = document.createElement('div');
+          wrap.className = 'form-group';
+          wrap.innerHTML = `
+            <label>${service} - باقة ${index+1}</label>
+            <div class="evaluation-slider">
+              <input type="range" id="${id}" min="0" max="100" value="0"
+                     oninput="document.getElementById('${id}_val').textContent=this.value+'%'">
+              <span class="evaluation-value" id="${id}_val">0%</span>
+            </div>`;
+          container.appendChild(wrap);
+        }
+      });
+    }
+    openModal('finalEvaluationModal');
+  }
+
+  async function saveFinalEvaluation(){
+    const results = {};
+    for (const service in packages){
+      results[service] = [];
+      packages[service].forEach((pkg, index) => {
+        if (pkg.sessionsCompleted >= 8){
+          const id = `finalEval_${service}_${index+1}`;
+          const val = document.getElementById(id).value;
+          results[service].push({ package: index+1, percentage: val });
+        }
+      });
+    }
+    try{
+      const res = await fetch(`/api/children/${childId}/final-evaluation`,{
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify(results)
+      });
+      if (!res.ok) throw new Error('فشل حفظ التقييم النهائي');
+      closeModal('finalEvaluationModal');
+    }catch(err){ console.error(err); }
+  }
+
+  /* ===== تعديل البيانات inline ===== */
+  function setupInlineEditing(){
+    document.querySelectorAll('.edit-icon').forEach(icon=>{
+      if(!isAdmin){ icon.style.display='none'; return; }
+      icon.addEventListener('click', async function(){
+        const container = this.closest('.editable-field');
+        const span = container.querySelector('.editable-value');
+        const keyPath = span.dataset.key; // مثال: child.firstName
+        const key = keyPath.split('.').pop();
+        if (this.classList.contains('fa-save')){
+          const input = container.querySelector('input');
+          const val = input.value.trim() || span.textContent;
+          span.textContent = val;
+          input.replaceWith(span);
+          this.classList.remove('fa-save'); this.classList.add('fa-edit');
+          try{
+            const res = await fetch(`/api/Childprofile?id=${childId}`,{
+              method:'PUT', headers:{'Content-Type':'application/json'},
+              body: JSON.stringify({ [key]: val })
+            });
+            if (!res.ok) throw new Error('فشل التحديث');
+          }catch(err){ console.error(err); }
+          return;
+        }
+        const current = span.textContent.trim();
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.value = current;
+        input.style.width = '100%';
+        span.replaceWith(input);
+        this.classList.remove('fa-edit'); this.classList.add('fa-save');
+        input.focus();
+        input.addEventListener('keydown', e=>{ if(e.key==='Enter') this.click(); });
+        input.addEventListener('blur', ()=>{ if(this.classList.contains('fa-save')) this.click(); });
+      });
+    });
+  }
+
+  /* ===== المودالات ===== */
+  function openModal(id){ document.getElementById(id).style.display='flex'; }
+  function closeModal(id){ document.getElementById(id).style.display='none'; }
+
+  /* ===== بيانات الطفل (عرض أساسيات) ===== */
+  async function fetchChildData() {
+    try {
+      const res = await fetch(`/api/children/${childId}`);
+      if (!res.ok) throw new Error('فشل جلب بيانات الطفل');
+      const data = await res.json();
+      document.querySelector('[data-key="child.firstName"]').textContent = data.first_name || data.firstName || '—';
+      document.querySelector('[data-key="child.lastName"]').textContent  = data.last_name  || data.lastName  || '—';
+      const birth = (data.birth_date || data.birthDate || '').toString();
+      document.querySelector('[data-key="child.birthDate"]').textContent = birth ? birth.split('T')[0].split(' ')[0] : '—';
+      document.querySelector('[data-key="child.gender"]').textContent    = data.gender || '—';
+      const nationalId = data.national_id || data.nationalId || data.national_number || data.id_number || data.identity || data.idchildren || data.id || '—';
+      document.querySelector('[data-key="child.nationalId"]').textContent = nationalId;
+    } catch(err){
+      console.error(err);
+    }
+  }
+
+  document.getElementById("paymentsBtn").href = `payments.html?childId=${encodeURIComponent(childId)}`;
+
+  /* ===== بداية التحميل ===== */
+  setupInlineEditing();
+  fetchChildData();
+  fetchSessions();
+  fetchPackages();
+</script>
+
+</body>
+</html>
